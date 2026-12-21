@@ -63,6 +63,65 @@
  * multiplied by the dryer-type duty factor. Desiccant dryers include a 100 W
  * controls load; only refrigerated dryers include cooling-water cost.
  *
+ * @heading{Utility cost and consumption breakdown}
+ * The result separates annual cost into electricity, cooling water, and purge
+ * air. These components sum to the existing total, subject to floating-point
+ * rounding. Electricity includes only the dryer's heater, motor, and controls;
+ * the cost of producing purge air remains entirely in the purge-air component,
+ * even when the electricity-equivalent minimum determines the air rate.
+ *
+ * @formula{dryer-utility-costs;
+ *   C_{electricity} = C_{heater} + C_{motor} + C_{controls}, \qquad
+ *   C_{total} = C_{electricity} + C_{cooling} + C_{purge}
+ * }
+ * Consumption is returned independently of utility rates, including when rates
+ * are zero. Annual direct electricity consumption is:
+ * @formula{dryer-electricity-consumption;
+ *   E = P_h \frac{h_d H}{24} + 0.7457 P_m H + P_c H
+ * }
+ * @symtable
+ * @symrow{E; Heater, motor, and controls electricity consumption; kWh/year}
+ * @symrow{P_h; Resolved heater power; kW}
+ * @symrow{h_d; Resolved heating hours per day; hr/day}
+ * @symrow{H; Annual operating hours; hr/year}
+ * @symrow{P_m; Resolved motor power; HP}
+ * @symrow{P_c; Controls power, 0.1 for desiccant dryers and zero for refrigerated dryers; kW}
+ * @endsymtable
+ * Annual purge-air consumption accounts for the regeneration duty factor:
+ * @formula{dryer-purge-consumption;
+ *   V_p = Q_p \cdot 60 \cdot H \cdot f_{duty}
+ * }
+ * @symtable
+ * @symrow{V_p; Annual purge-air consumption; standard cubic feet/year}
+ * @symrow{Q_p; Resolved purge airflow; SCFM}
+ * @symrow{f_{duty}; 0.25 for Blower Purge with Sweep, 0.375 for HC, and 1 for Heatless and Externally Heated dryers; dimensionless}
+ * @endsymtable
+ * Types without purge return zero purge consumption and cost. The returned
+ * instantaneous purge airflow is not duty-adjusted; the annual volume is.
+ * Only refrigerated dryers consume cooling water:
+ * @formula{dryer-cooling-consumption;
+ *   V_w = \frac{Q}{1000} \cdot 8 \cdot 60 \cdot H
+ * }
+ * @symtable
+ * @symrow{V_w; Cooling-water consumption, distinct from condensate removed; U.S. gallons/year}
+ * @symrow{Q; Inlet airflow; SCFM}
+ * @endsymtable
+ * The retained source-calculator assumption is 8 gallons/minute per 1,000 SCFM.
+ * For example, a refrigerated dryer with 1,000 SCFM inlet flow, a manual 10 HP
+ * motor, and 1,000 annual hours uses 7,457 kWh/year and 480,000 gallons/year.
+ * At 0.10 dollars/kWh and 0.50 dollars/1,000 gallons, its electricity cost is
+ * 745.70 dollars/year and cooling-water cost is 240.00 dollars/year, totaling
+ * 985.70 dollars/year. Its purge-air consumption and cost are both zero.
+ *
+ * The WebAssembly result exposes `electricityCostPerYear`,
+ * `coolingWaterCostPerYear`, and `purgeAirCostPerYear` in dollars/year, plus
+ * `electricityConsumptionPerYear` in kWh/year,
+ * `coolingWaterConsumptionPerYear` in U.S. gallons/year, and
+ * `purgeAirConsumptionPerYear` in standard cubic feet/year (not thousands).
+ * These quantities do not estimate compressor electricity for purge-air
+ * production. A separate electricity-based purge-pricing mode requires
+ * engineering confirmation; the existing air-rate floor remains in effect.
+ *
  * @heading{Migration from v1}
  * Replace construction of `DryerOperatingCost` and its instance `calculate` call
  * with one `calculateDryerOperatingCost` call. Move `dryerType` into the input

@@ -113,6 +113,7 @@ Result calculate(const Input& input) {
                            input.cost_of_electricity;
 
     double purgeCost = 0.0;
+    double purgeAirConsumptionPerYear = 0.0;
     if (usesPurgeAir(input.dryer_type)) {
         const auto electricityEquivalentAirRate =
             (1000.0 / 60.0 / 4.5) * kHorsepowerToKilowatts / 0.9 * input.cost_of_electricity;
@@ -125,6 +126,8 @@ Result calculate(const Input& input) {
         }
         purgeCost = purgeFlowRate * 60.0 * input.annual_operating_hours * airRate / 1000.0 *
                     purgeDutyFactor;
+        purgeAirConsumptionPerYear = purgeFlowRate * 60.0 * input.annual_operating_hours *
+                                     purgeDutyFactor;
     }
 
     const auto controlsCost = usesDesiccant(input.dryer_type)
@@ -138,6 +141,18 @@ Result calculate(const Input& input) {
                                       : 0.0;
     const auto totalCostPerYear = heaterCost + motorCost + purgeCost + controlsCost + coolingWaterCost;
 
+    // Keep the existing cost arithmetic above unchanged, including the purge-air rate floor.
+    // Consumption is calculated independently of rates so zero-cost utilities retain their usage.
+    const auto electricityCostPerYear = heaterCost + motorCost + controlsCost;
+    const auto electricityConsumptionPerYear =
+        heaterPower * heatingHoursPerDay * input.annual_operating_hours / 24.0 +
+        motorPower * kHorsepowerToKilowatts * input.annual_operating_hours +
+        (usesDesiccant(input.dryer_type) ? 0.1 * input.annual_operating_hours : 0.0);
+    const auto coolingWaterConsumptionPerYear = input.dryer_type == DryerType::Refrigerated
+                                                   ? input.flow_rate / 1000.0 * 8.0 * 60.0 *
+                                                         input.annual_operating_hours
+                                                   : 0.0;
+
     return {
         waterRemoved,
         totalCostPerYear,
@@ -148,6 +163,12 @@ Result calculate(const Input& input) {
         purgeFlowRate,
         motorPower,
         usesDesiccant(input.dryer_type) ? input.regeneration_cycle_length : 0.0,
+        electricityCostPerYear,
+        coolingWaterCost,
+        purgeCost,
+        electricityConsumptionPerYear,
+        coolingWaterConsumptionPerYear,
+        purgeAirConsumptionPerYear,
     };
 }
 
