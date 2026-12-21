@@ -44,6 +44,7 @@ docs/dox-content/     calculation documentation
 - When a user explicitly approves a breaking namespace/module refactor, remove obsolete compatibility wrappers, legacy headers, legacy runtime constructors, and compatibility-only tests instead of keeping old support code in parallel.
 - Do not revert or overwrite unrelated user changes in a dirty worktree.
 - Use structured tools and parsers when available. Avoid brittle ad hoc text rewrites for structured data.
+- Keep change scope, implementation decisions, compatibility notes, validation, and delivery status in PR descriptions and linked issues. Do not add a tracked handoff document for each PR. Use ignored local notes for working context; add a tracked handoff only when explicitly requested or when ongoing coordination across PRs cannot be covered by the PR and issue descriptions.
 
 ## One Module Rule
 
@@ -74,7 +75,7 @@ When asked to refactor code using namespaces or to split modules, work in this o
 2. **WebAssembly Surface and Tests**: Update the binding, TypeScript declaration, module export, and WASM Mocha test together. Move migrated tests from `tests/wasm/` and delete obsolete originals.
 3. **Algorithm Documentation**: Update `docs/dox-content/` and related examples when public behavior, formulas, usage, or module organization changed.
 4. **Integrated and Downstream Verification**: Rebuild and stage WASM, run the affected validation, and verify AMO-Tools-Desktop impact when applicable.
-5. **Pre-PR Internal Review**: Complete context-aware self-review followed by a fresh independent review under the [PR workflow](docs/development/pr-workflow.md), using [`.github/skills/measur-code-review/`](.github/skills/measur-code-review/SKILL.md) for both. Resolve or explicitly disposition findings and rerun affected validation. Keep exact execution evidence in local reports and the PR description; record durable implementation decisions in the handoff before the final candidate is committed.
+5. **Pre-PR Internal Review**: Complete context-aware self-review followed by a fresh independent review under the [PR workflow](docs/development/pr-workflow.md), using [`.github/skills/measur-code-review/`](.github/skills/measur-code-review/SKILL.md) for both. Resolve or explicitly disposition findings and rerun affected validation. Keep exact execution evidence in ignored local reports and the PR description; record implementation decisions in the PR description or linked issue.
 
 For namespace refactors that include algorithm documentation, use the repo-neutral persona workflow in [.agents/README.md](.agents/README.md). The default sequence is:
 
@@ -84,8 +85,8 @@ For namespace refactors that include algorithm documentation, use the repo-neutr
 4. **Algorithm Docs Author**: Write or update engineer-facing `.dox` documentation with formulas, units, and symbol tables.
 5. **Verification Reviewer**: Check cross-layer consistency, public compatibility, documentation math, tests, and validation notes.
 
-Each persona must consume and update the shared handoff template in [.agents/templates/refactor-handoff.md](.agents/templates/refactor-handoff.md). Preserve public API compatibility by default unless the user explicitly approves a breaking change.
-When a breaking change is approved, the handoff must record the old-to-new migration and downstream layers should remove the superseded API surface rather than adding wrapper code for the deleted shape.
+Each persona must consume and update shared task context in the PR description, linked issue, or ignored local notes. The [handoff template](.agents/templates/refactor-handoff.md) is optional and does not require adding a tracked file. Preserve public API compatibility by default unless the user explicitly approves a breaking change.
+When a breaking change is approved, record the old-to-new migration in the PR description or linked issue, and downstream layers should remove the superseded API surface rather than adding wrapper code for the deleted shape.
 
 Repo-scoped skills under `.agents/skills/` package the recurring workflows:
 

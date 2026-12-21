@@ -1,6 +1,6 @@
 # Suite To Desktop Change Workflow
 
-Use this workflow when a MEASUR-Tools-Suite change can affect AMO-Tools-Desktop. The Desktop issue is the authoritative product and coordination record. The Suite handoff records implementation evidence and links back to that issue; it should not duplicate a long issue history.
+Use this workflow when a MEASUR-Tools-Suite change can affect AMO-Tools-Desktop. The Desktop issue is the authoritative product and coordination record. The Suite PR description records implementation decisions, evidence, and links back to that issue; a separate tracked handoff is not required.
 
 ## Required Links
 
@@ -30,7 +30,7 @@ Choose every applicable classification:
 
 ## Runtime API Contract
 
-Use this table in the handoff, issue, or PR description. Add one row per changed public surface.
+Use this table in the PR description or linked issue. Add one row per changed public surface.
 
 | Surface | Before | After | Embind kind | Units/defaults | Ownership and cleanup | Compatibility |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -62,8 +62,8 @@ review instructions.
 Review the complete candidate diff against its intended PR base. A child branch in a coordinated feature sequence
 must be reviewed against the feature branch it will merge into, not automatically against `develop`. For Suite, record the exact
 base/head/merge-base commits, findings/dispositions, both readiness results, checks rerun after fixes, and remaining validation
-gaps in ignored local reports and the PR description; Desktop follows its own evidence rules. Keep durable Suite implementation decisions in the handoff before the final
-candidate is committed; do not add tracked review-status stamps that change the reviewed head. Resolve every actionable
+gaps in ignored local reports and the PR description; Desktop follows its own evidence rules. Record Suite implementation decisions in the PR description or linked issue;
+do not add tracked review-status stamps that change the reviewed head. Resolve every actionable
 finding or document why it is not applicable; do not open the PR with an unresolved P0, P1, or P2 finding. Repeat both Suite
 stages if the candidate or target changes.
 
@@ -72,7 +72,7 @@ This internal gate improves PR readiness but does not replace human approval or 
 ## Release And Verification Order
 
 1. Implement and verify the Suite change across C++, bindings, declarations, tests, and documentation.
-2. Complete both Suite pre-PR review stages and retain exact execution evidence in local reports, then the PR description. Keep the handoff focused on durable implementation decisions.
+2. Complete both Suite pre-PR review stages and retain exact execution evidence in ignored local reports, then the PR description. Record implementation decisions in the PR description or linked issue.
 3. Open or ready the Suite PR. The current GitHub workflow publishes a beta package for ready, same-repository PRs targeting `develop`.
 4. Record the exact beta version in the Desktop issue and update both Desktop dependency pins when the process-flow package consumes the Suite.
 

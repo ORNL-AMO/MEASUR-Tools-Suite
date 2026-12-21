@@ -2,6 +2,8 @@
 
 Use this checklist when an agent prepares a MEASUR Tools Suite PR. Human-only PRs follow [CONTRIBUTING.md](../../CONTRIBUTING.md) and use the general [PR template](../../.github/pull_request_template.md) without agent review records. No standalone Codex CLI is required.
 
+PR descriptions and linked issues hold scope, implementation decisions, compatibility, validation, and delivery notes. A tracked handoff document is not a PR requirement. Keep working notes and full review reports in ignored local files; follow [AGENTS.md](../../AGENTS.md#agent-operating-principles) for the limited cases that warrant a tracked handoff.
+
 1. **Scope.** Resolve the intended base, linked Suite work, compatibility approval, and applicable Desktop impact. A child PR may target a feature branch; do not assume `develop`. Preserve unrelated work.
 2. **Implement and validate.** Keep applicable C++, embind, TypeScript, tests, and algorithm docs synchronized. Run the checks selected by [AGENTS.md](../../AGENTS.md#testing-expectations) and [BUILD.md](../../BUILD.md). For Markdown-only changes, run `npm run check:docs` and whitespace checks rather than unrelated native/WASM builds. Record actual results and limits.
 3. **Context-aware self-review.** The development agent reviews the full candidate against the original requirements, approved compatibility decisions, formulas/units, tests, docs, and downstream contract using [measur-code-review](../../.github/skills/measur-code-review/SKILL.md). The verification persona can supply this stage if it covers the exact candidate. Resolve authorized in-scope issues and commit intended changes.

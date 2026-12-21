@@ -1,5 +1,7 @@
 # Refactor Handoff
 
+Optional working template. Prefer the PR description, linked issue, or ignored local notes; using this template does not require committing a handoff file. Follow [AGENTS.md](../../AGENTS.md#agent-operating-principles) for the limited cases that warrant a tracked handoff.
+
 ## Workflow Metadata
 
 - Lifecycle: active | completed | archived

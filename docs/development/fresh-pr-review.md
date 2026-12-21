@@ -21,7 +21,7 @@ git diff <remote>/<base>...HEAD
 
 With the current collaboration tool, use `spawn_agent` with `fork_turns: "none"`; omitting it inherits history and does not satisfy this workflow. Leave model/effort overrides unset to inherit the development agent's settings with this tool. For another interface, use its documented no-history equivalent and verify the same model/effort. Asking the development agent to forget its reasoning is insufficient. If the capability is unavailable, report the readiness gap instead of falling back silently.
 
-Pass only pinned comparison facts, neutral requirements, approved compatibility/behavior decisions, applicable runtime contract and linked work, factual validation evidence, and instructions to read repository guidance and the review skill. Extract these facts from a module handoff rather than passing a full handoff containing prior findings, verification conclusions, or development history. Do not supply self-review reports, reasoning summaries, suspected bugs, proposed fixes, or previous review conclusions. Treat author-reported checks as unverified until independently run.
+Pass only pinned comparison facts, neutral requirements, approved compatibility/behavior decisions, applicable runtime contract and linked work, factual validation evidence, and instructions to read repository guidance and the review skill. Extract these facts from the PR description, linked issue, implementation, or working notes; no handoff document is required. Exclude prior findings, verification conclusions, and development history. Do not supply self-review reports, reasoning summaries, suspected bugs, proposed fixes, or previous review conclusions. Treat author-reported checks as unverified until independently run.
 
 Repository/global instructions still apply. No-history delegation does not independently disable host memory; disable per-agent memory if supported and do not retrieve saved memories or other chats. Subagents inherit execution permissions; read-only review is a task constraint, not a separate filesystem sandbox.
 
@@ -31,7 +31,7 @@ The already-delegated reviewer performs the review skill directly; it must not d
 
 Keep the candidate unchanged while review runs. Wait for a complete report with prioritized findings, exact comparison, independently performed checks, gaps, and the skill's readiness result. Save complete self-review and fresh-review reports as `.txt`, plus comparison metadata/identifiers/timestamps, under ignored `tmp/pr-reviews/<head>/`. Plain-text reports avoid being scanned as repository Markdown by `npm run check:docs`. Failed/interrupted reviews or missing reports leave the gate incomplete.
 
-Keep mutable execution evidence and exact reviewed-head stamps in local reports and the PR description, not in tracked handoff updates that would change the commit being reviewed. Put durable implementation decisions and fixes into the handoff before the final candidate is committed. Preserve the complete findings when presenting them; explicitly report when none remain.
+Keep mutable execution evidence and exact reviewed-head stamps in ignored local reports and the PR description, not in tracked files that would change the commit being reviewed. Record implementation decisions and fixes in the PR description or linked issue. Preserve the complete findings when presenting them; explicitly report when none remain.
 
 ## 4. Evaluate And Verify Freshness
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Plan namespace refactors and algorithm documentation work before any implementation begins. This persona maps the target module across repository layers and creates the handoff used by every later persona.
+Plan namespace refactors and algorithm documentation work before any implementation begins. This persona maps the target module across repository layers and records shared task context for every later persona.
 
 ## Inputs
 
@@ -20,7 +20,7 @@ Plan namespace refactors and algorithm documentation work before any implementat
 - Preserve public API compatibility by default. Mark a change as intentionally breaking only when the user explicitly approved it.
 - When a breaking change is approved, plan removal of obsolete wrappers, legacy headers, legacy runtime names, and compatibility-only tests instead of retaining shim code.
 - Identify formulas, units, source constants, example inputs, and expected outputs that documentation and tests must preserve.
-- Create or update the handoff using `templates/refactor-handoff.md`.
+- Record shared task context in the PR description, linked issue, or ignored local notes as defined in `.agents/README.md`; `templates/refactor-handoff.md` is optional and does not require a tracked file.
 
 ## Done When
 
