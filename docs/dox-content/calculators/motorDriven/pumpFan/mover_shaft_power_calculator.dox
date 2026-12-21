@@ -10,12 +10,15 @@
  *
  * @heading{Final Results and Interpretation}
  * The results are mover shaft input in hp and drive efficiency as a fraction. For belt drives,
- * the calculation first estimates the mechanical power lost in transmission:
- * @formula{mover-shaft-power-results; P_s=P_m-L,\qquad \eta_d=1-\frac{L}{P_m}}
+ * the calculation estimates mechanical transmission loss from a power-dependent loss curve:
+ * @formula{mover-shaft-power-results; P_s=P_m-L,\qquad \eta_d=1-\frac{C(P_m)f}{100}}
  * @symtable
  * @symrow{P_s; Mechanical input delivered to the pump or fan shaft; \horsepower}
  * @symrow{P_m; %Motor mechanical shaft output entering the drive; \horsepower}
  * @symrow{L; Estimated mechanical power lost in the drive; \horsepower}
+ * @symrow{C(P_m); Numerical belt-loss curve value at motor shaft power P_m; \percent}
+ * @symrow{f; Relative belt-loss factor for the selected belt type; \unitless}
+ * @symrow{100; Numerical percentage-point-to-fraction divisor; \unitless}
  * @symrow{\eta_d; Drive efficiency as a fraction; \unitless}
  * @endsymtable
  *
@@ -110,8 +113,10 @@
  * Above-one or negative specified efficiencies and negative powers can produce nonphysical
  * results; these should not be interpreted as equipment predictions.
  *
- * At zero motor shaft power, belt loss and delivered power are zero, while efficiency is NaN
- * because its loss-to-power ratio is zero divided by zero. Direct drive instead returns
+ * At zero motor shaft power, belt loss and delivered power are zero. The belt efficiency is the
+ * curve's transmission factor at zero power: approximately 0.9156 for an ordinary V-belt,
+ * 0.9397 for a notched V-belt, and 0.9759 for a synchronous belt. This is a model value,
+ * not a measured output-to-input power ratio at zero power. Direct drive returns
  * efficiency 1, and SPECIFIED returns its supplied fraction. Negative-power exponential growth
  * can overflow, and infinite-power belt calculations can produce nonfinite efficiencies.
  * These outcomes do not establish physical extensions of the loss model.

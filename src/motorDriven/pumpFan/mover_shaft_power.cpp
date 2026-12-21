@@ -35,19 +35,23 @@ Result calculate(const Input& input) {
         const double drive_efficiency = 1 - belt_loss;
         return {input.motor_shaft_power, drive_efficiency};
     } else if (input.drive == Motor::Drive::N_V_BELT_DRIVE) {
-        const double belt_loss = input.motor_shaft_power *
+        const double loss_fraction =
             ((kSlowDecayAmplitudePercent * std::exp(input.motor_shaft_power * kSlowDecayExponentPerHp) +
               kFastDecayAmplitudePercent * std::exp(input.motor_shaft_power * kFastDecayExponentPerHp) +
               kHighPowerLossPercent) * kNotchedVBeltLossMultiplier / kPercentPerFraction);
-        const double drive_efficiency = 1 - belt_loss / input.motor_shaft_power;
+        const double belt_loss = input.motor_shaft_power * loss_fraction;
+        const double drive_efficiency = input.motor_shaft_power == 0
+            ? 1 - loss_fraction : 1 - belt_loss / input.motor_shaft_power;
         const double mover_shaft_power = input.motor_shaft_power - belt_loss;
         return {mover_shaft_power, drive_efficiency};
     } else if (input.drive == Motor::Drive::S_BELT_DRIVE) {
-        const double belt_loss = input.motor_shaft_power *
+        const double loss_fraction =
             ((kSlowDecayAmplitudePercent * std::exp(input.motor_shaft_power * kSlowDecayExponentPerHp) +
               kFastDecayAmplitudePercent * std::exp(input.motor_shaft_power * kFastDecayExponentPerHp) +
               kHighPowerLossPercent) * kSynchronousBeltLossMultiplier / kPercentPerFraction);
-        const double drive_efficiency = 1 - belt_loss / input.motor_shaft_power;
+        const double belt_loss = input.motor_shaft_power * loss_fraction;
+        const double drive_efficiency = input.motor_shaft_power == 0
+            ? 1 - loss_fraction : 1 - belt_loss / input.motor_shaft_power;
         const double mover_shaft_power = input.motor_shaft_power - belt_loss;
         return {mover_shaft_power, drive_efficiency};
     } else if (input.drive == Motor::Drive::SPECIFIED) {
@@ -56,12 +60,14 @@ Result calculate(const Input& input) {
         return {mover_shaft_power, drive_efficiency};
     }
 
-    const double belt_loss =
-        input.motor_shaft_power *
+    const double loss_fraction =
         ((kSlowDecayAmplitudePercent * std::exp(input.motor_shaft_power * kSlowDecayExponentPerHp) +
           kFastDecayAmplitudePercent * std::exp(input.motor_shaft_power * kFastDecayExponentPerHp) +
           kHighPowerLossPercent) / kPercentPerFraction);
-    const double drive_efficiency = 1 - belt_loss / input.motor_shaft_power;
+    const double belt_loss = input.motor_shaft_power * loss_fraction;
+    // At zero power use the curve's transmission factor; preserve the loss ratio otherwise.
+    const double drive_efficiency = input.motor_shaft_power == 0
+        ? 1 - loss_fraction : 1 - belt_loss / input.motor_shaft_power;
     const double mover_shaft_power = input.motor_shaft_power - belt_loss;
     return {mover_shaft_power, drive_efficiency};
 }

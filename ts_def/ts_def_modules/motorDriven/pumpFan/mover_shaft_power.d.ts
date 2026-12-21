@@ -23,7 +23,8 @@ export interface MoverShaftPowerResult {
  * Calculates pump/fan shaft input from motor shaft output and drive losses.
  * All fields are required. Direct drive has efficiency 1; SPECIFIED uses the supplied fraction;
  * belt drives use the retained power-dependent loss curves. No validation, defaults or clamping
- * are applied; signed and nonfinite results are retained, including NaN belt efficiency at zero power.
+ * are applied. At zero power, belt drives return zero delivered power and the curve's transmission
+ * factor as efficiency.
  * @param input Complete drive data, with units documented per field; not modified.
  * @returns Delivered shaft power in hp and drive efficiency as a dimensionless fraction.
  * Plain input/result objects require no delete().
