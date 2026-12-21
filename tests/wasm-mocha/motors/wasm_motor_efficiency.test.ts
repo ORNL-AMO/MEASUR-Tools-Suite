@@ -47,6 +47,23 @@ describe('Motor Efficiency', function () {
         assert.approximately(specifiedEfficiency, 0.95, 1e-12);
     });
 
+    it('matches the specified full-load efficiency for either baseline', function () {
+        for (const efficiencyClass of [moduleInstance.MotorEfficiencyClass.STANDARD,
+            moduleInstance.MotorEfficiencyClass.ENERGY_EFFICIENT]) {
+            const input = makeInput({ motorRpm: 1785, efficiencyClass });
+            const specifiedEfficiency = moduleInstance.calculateMotorEfficiency(input);
+            const specifiedInput = {
+                ...input,
+                efficiencyClass: moduleInstance.MotorEfficiencyClass.SPECIFIED,
+                specifiedEfficiency
+            };
+
+            assert.approximately(moduleInstance.calculateMotorEfficiency(specifiedInput), specifiedEfficiency, 1e-12);
+            assert.approximately(moduleInstance.calculateMotorEfficiency({ ...specifiedInput, loadFactor: 1.25 }),
+                0.99 * specifiedEfficiency, 1e-12);
+        }
+    });
+
     it('removes the legacy runtime constructor', function () {
         assert.notProperty(moduleInstance, 'MotorEfficiency');
     });

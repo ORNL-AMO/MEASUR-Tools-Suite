@@ -357,7 +357,7 @@ Result calculate(const Input& input) {
             // SE chosen
             const double scale = input.specified_efficiency / standard_motor_efficiencies[3];
             motor_efficiency   = {{standard_motor_efficiencies[0] * scale, standard_motor_efficiencies[1] * scale,
-                                   standard_motor_efficiencies[2] * scale, standard_motor_efficiencies[4] * scale,
+                                   standard_motor_efficiencies[2] * scale, standard_motor_efficiencies[3] * scale,
                                    standard_motor_efficiencies[4] * scale}};
         }
         else { // EE chosen
