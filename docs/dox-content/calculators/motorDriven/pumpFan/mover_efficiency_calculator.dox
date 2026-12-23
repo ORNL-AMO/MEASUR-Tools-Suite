@@ -15,15 +15,16 @@
  * @symtable
  * @symrow{\eta_m; Mover efficiency as a fraction; \unitless}
  * @symrow{P_f; Power delivered to the fluid at the supplied duty; \kilo\watt}
- * @symrow{c_{hp}; Retained horsepower conversion, 0.746; \kilo\watt\per\horsepower}
+ * @symrow{c_{hp}; Horsepower conversion, 0.746; \kilo\watt\per\horsepower}
  * @symrow{P_s; Power supplied at the mover shaft; \horsepower}
  * @endsymtable
  *
  * A result of 0.75 means that 75% of the shaft input reaches the fluid under the supplied duty and
- * pressure convention. Multiply the fraction by 100 only when displaying a percentage. A result
- * greater than one or less than zero is returned unchanged; it calls for checking units, measurements,
- * signs and measurement conventions before interpreting equipment performance. For ordinary consuming
- * equipment with consistent positive inputs, useful output should not exceed shaft input.
+ * pressure convention. Multiply the fraction by 100 to display a percentage.
+ *
+ * For a pump or fan consuming shaft power, useful fluid power cannot exceed shaft input.
+ * The calculator reports the ratio even when it falls below zero or exceeds one. If that happens,
+ * check the units, signs and measurements, and confirm that they describe the same operating point.
  *
  * Shaft input is measured at the pump or fan shaft, after any intervening drive. Do not substitute
  * motor electrical kW or motor shaft hp upstream of a lossy drive. This ratio excludes upstream motor
@@ -51,28 +52,28 @@
  * @formula{mover-efficiency-pump-fluid-power; P_{f,p}=\frac{c_{hp}Q_pH\,SG}{C_p}}
  * @symtable
  * @symrow{P_{f,p}; Power delivered to the liquid; \kilo\watt}
- * @symrow{c_{hp}; Retained horsepower conversion, 0.746; \kilo\watt\per\horsepower}
+ * @symrow{c_{hp}; Horsepower conversion, 0.746; \kilo\watt\per\horsepower}
  * @symrow{Q_p; Liquid volumetric flow in US gallons per minute; \gallon\per\minute}
  * @symrow{H; Pump head in feet of the pumped fluid; \foot}
  * @symrow{SG; Fluid specific gravity; \unitless}
- * @symrow{C_p; Retained flow-head horsepower divisor, 3961.38; \gallon\foot\per\minute\per\horsepower}
+ * @symrow{C_p; Flow-head horsepower divisor, 3961.38; \gallon\foot\per\minute\per\horsepower}
  * @endsymtable
  *
- * Gas flow through a pressure rise transfers pressure-volume work. The fan path obtains fluid power
- * using the supplied compressibility correction and the retained pressure convention:
+ * Gas flow through a pressure rise transfers pressure-volume work. The fan calculation uses
+ * the effective pressure rise and the supplied compressibility correction.
  * @formula{mover-efficiency-fan-fluid-power; P_{f,f}=\frac{c_{hp}Q_f(p_o-p_i-p_v)K}{C_f}}
  * @symtable
  * @symrow{P_{f,f}; Power delivered to the gas; \kilo\watt}
- * @symrow{c_{hp}; Retained horsepower conversion, 0.746; \kilo\watt\per\horsepower}
+ * @symrow{c_{hp}; Horsepower conversion, 0.746; \kilo\watt\per\horsepower}
  * @symrow{Q_f; Gas volumetric flow; \cubicFoot\per\minute}
  * @symrow{p_o,p_i; Outlet and inlet gauge pressures with a common reference; \inchWaterColumn}
  * @symrow{p_v; Supplied velocity pressure subtracted from the rise; \inchWaterColumn}
  * @symrow{K; Supplied fan compressibility correction; \unitless}
- * @symrow{C_f; Retained flow-pressure horsepower divisor, 6362; \cubicFoot\inchWaterColumn\per\minute\per\horsepower}
+ * @symrow{C_f; Flow-pressure horsepower divisor, 6362; \cubicFoot\inchWaterColumn\per\minute\per\horsepower}
  * @endsymtable
  *
- * The effective fan rise is outlet minus inlet minus velocity pressure. This is the retained Suite
- * convention. The method does not determine whether supplied pressures are static or total, reconstruct
+ * The effective fan rise is outlet minus inlet minus velocity pressure.
+ * The method does not determine whether supplied pressures are static or total, reconstruct
  * velocity pressure, or assign a standardized static/total efficiency classification. Establish a
  * compatible measurement convention upstream, and avoid subtracting velocity pressure again from an
  * already adjusted rise. Negative inlet gauge pressure can contribute to a positive effective rise.
@@ -90,17 +91,20 @@
  * }
  * @symtable
  * @symrow{\eta_{m,p}; Calculated pump efficiency fraction; \unitless}
- * @symrow{0.746; Retained horsepower conversion; \kilo\watt\per\horsepower}
+ * @symrow{0.746; Horsepower conversion; \kilo\watt\per\horsepower}
  * @symrow{1000; Supplied liquid flow; \gallon\per\minute}
  * @symrow{125\text{ in numerator}; Supplied pump head; \foot}
  * @symrow{1.5; Supplied specific gravity; \unitless}
- * @symrow{3961.38; Retained pump divisor; \gallon\foot\per\minute\per\horsepower}
+ * @symrow{3961.38; Pump divisor; \gallon\foot\per\minute\per\horsepower}
  * @symrow{125\text{ in denominator}; Supplied pump shaft input; \horsepower}
  * @endsymtable
  *
- * About 37.87% of the supplied pump shaft input reaches the liquid at this operating point. Motor
- * electrical input would also need to account for motor and drive efficiency; it cannot be recovered
- * from this mover efficiency alone.
+ * About 37.87% of the pump shaft input reaches the liquid at this operating point. %Motor
+ * electrical input also depends on motor and drive efficiency.
+ *
+ * If the reported shaft input were 30 hp at the same duty, the calculated efficiency would be
+ * about 1.58 (158%). These measurements are inconsistent because the liquid requires 47.33 hp,
+ * more than the reported shaft input. Recheck the shaft power, flow, head and specific gravity.
  *
  * @heading{Worked Fan Example}
  * For flow 2000 cfm, shaft input 5 hp, inlet gauge pressure 20 inches water column, outlet gauge
@@ -113,12 +117,12 @@
  * }
  * @symtable
  * @symrow{\eta_{m,f}; Calculated fan efficiency fraction; \unitless}
- * @symrow{0.746; Retained horsepower conversion; \kilo\watt\per\horsepower}
+ * @symrow{0.746; Horsepower conversion; \kilo\watt\per\horsepower}
  * @symrow{2000; Supplied gas flow; \cubicFoot\per\minute}
  * @symrow{25,20; Supplied outlet and inlet gauge pressures; \inchWaterColumn}
  * @symrow{1; Supplied velocity pressure; \inchWaterColumn}
  * @symrow{1.4; Supplied compressibility correction; \unitless}
- * @symrow{6362; Retained fan divisor; \cubicFoot\inchWaterColumn\per\minute\per\horsepower}
+ * @symrow{6362; Fan divisor; \cubicFoot\inchWaterColumn\per\minute\per\horsepower}
  * @symrow{5; Supplied fan shaft input; \horsepower}
  * @endsymtable
  *
@@ -127,28 +131,25 @@
  * give about 44.01%. Pressure measurement conventions therefore directly affect the interpreted ratio.
  *
  * @heading{Assumptions, Boundaries and Inappropriate Uses}
- * Normal consuming-equipment duties use positive shaft power, positive flow and specific gravity,
- * positive pump head or effective fan rise, and an appropriate supplied fan correction. These are
- * interpretation guidelines, not enforced ranges. The calculator evaluates supplied values directly
- * and does not clamp results to zero through one or multiply them by 100.
+ * The calculator does not reject out-of-range inputs. Callers must check the following conditions.
  *
- * With finite arithmetic and no intermediate overflow, zero fluid power divided by nonzero shaft
- * power produces zero efficiency. Nonzero fluid power divided by zero shaft power produces signed
- * infinity; zero divided by zero produces NaN. Negative shaft input or fluid output affects the
- * result's sign. Signed zero, infinity, NaN, underflow and overflow follow floating-point arithmetic,
- * including the intermediate kW-to-hp conversion. Infinite flow multiplied by zero head or zero
- * effective fan rise produces NaN, as does infinite fluid power divided by infinite shaft input.
- * These arithmetic results are not automatically interpreted as valid performance or recoverable power.
+ * - For both pumps and fans, shaft power must be positive and flow must be zero or greater.
+ * - For pumps, specific gravity must be positive and head must be zero or greater.
+ * - For fans, the compressibility correction must be positive and the effective pressure rise
+ *   must be zero or greater.
+ *
+ * With positive shaft power, zero fluid power gives zero efficiency. With zero shaft power,
+ * efficiency is undefined. The calculator returns an infinite value when fluid power is
+ * positive and NaN when both powers are zero.
  *
  * This method does not select equipment, predict pump/fan curves, assess cavitation or transients,
  * estimate annual energy or cost, derive compressibility corrections, or model a general compressor.
  * It does not provide a best-efficiency-point prediction or an independent efficiency guarantee.
  *
  * @heading{Constants and Provenance}
- * The result is an efficiency fraction. The @ref fluid_power_calculator "Fluid Power Calculator"
- * supplies the 3961.38 and 6362 divisors, 0.746 conversion and velocity-pressure subtraction.
- * Their exact historical divisor provenance is unverified;
- * the physical explanation above does not establish the final digits of those constants.
+ * The @ref fluid_power_calculator "Fluid Power Calculator" uses a pump divisor of 3961.38,
+ * a fan divisor of 6362 and a conversion of 0.746 kW/hp. It subtracts velocity pressure
+ * from the fan pressure rise. The original source of the two divisors is undocumented.
  *
  * @heading{Calculation Interface}
  * C++ callers include motorDriven/pumpFan/mover_efficiency.h and use
