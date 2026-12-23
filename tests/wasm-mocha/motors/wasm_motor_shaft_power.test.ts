@@ -41,10 +41,11 @@ describe('MotorShaftPower stateless WASM API', function () {
         assert.notProperty(result, 'delete');
     });
 
-    it('preserves all seven captured results, including boundary and degenerate inputs', function () {
+    it('checks all seven results, including boundary and degenerate inputs', function () {
         // Captured from unchanged native MotorShaftPower.cpp with freshly built dependencies at ba430c6.
         // Threshold measurements include the exact model double and its immediate neighbors.
         // Specified/Standard rows reflect the corrected full-load anchor (issue #208).
+        // CURRENT rows below the no-load threshold use the no-load power factor (issue #212).
         const goldens: { label: string; input: MotorShaftPowerInput; expected: number[] }[] = [
             { label: 'model-0-0-0', input: {
                 motorRatedPower: 100, motorMeasuredPower: 60, motorRpm: 1780,
@@ -189,13 +190,13 @@ describe('MotorShaftPower stateless WASM API', function () {
                 lineFrequency: moduleInstance.LineFrequency.FREQ60, efficiencyClass: moduleInstance.MotorEfficiencyClass.ENERGY_EFFICIENT, specifiedEfficiency: 0.93000000000000005,
                 ratedVoltage: 460, fullLoadAmps: 120, fieldVoltage: 460,
                 loadEstimationMethod: moduleInstance.LoadEstimationMethod.CURRENT, fieldCurrent: 0,
-            }, expected: [89445.593949695671, 0, -Infinity, -359.21278021572539, -185.75734706989095, 113.83426223054738, -2.465090266600408] },
+            }, expected: [0, 0, 0.045389176668294652, 0, 0, 113.83426223054738, 0] },
             { label: 'negative-measurement-1', input: {
                 motorRatedPower: 100, motorMeasuredPower: -1, motorRpm: 1780,
                 lineFrequency: moduleInstance.LineFrequency.FREQ60, efficiencyClass: moduleInstance.MotorEfficiencyClass.ENERGY_EFFICIENT, specifiedEfficiency: 0.93000000000000005,
                 ratedVoltage: 460, fullLoadAmps: 120, fieldVoltage: 460,
                 loadEstimationMethod: moduleInstance.LoadEstimationMethod.CURRENT, fieldCurrent: -1,
-            }, expected: [94627.324837368695, -1, 239.82665319246789, -369.43623031433799, -191.08029623573532, 113.83426223054738, -2.5352484812219203] },
+            }, expected: [0, -1, 0.045389176668294652, 0, -0.03616352564747485, 113.83426223054738, 0] },
             { label: 'overload-1', input: {
                 motorRatedPower: 100, motorMeasuredPower: 200, motorRpm: 1780,
                 lineFrequency: moduleInstance.LineFrequency.FREQ60, efficiencyClass: moduleInstance.MotorEfficiencyClass.ENERGY_EFFICIENT, specifiedEfficiency: 0.93000000000000005,
@@ -273,7 +274,7 @@ describe('MotorShaftPower stateless WASM API', function () {
                 lineFrequency: moduleInstance.LineFrequency.FREQ60, efficiencyClass: moduleInstance.MotorEfficiencyClass.ENERGY_EFFICIENT, specifiedEfficiency: 0.93000000000000005,
                 ratedVoltage: 460, fullLoadAmps: 120, fieldVoltage: 460,
                 loadEstimationMethod: moduleInstance.LoadEstimationMethod.CURRENT, fieldCurrent: 35.136160175954004,
-            }, expected: [-1.234506643718559e-13, 35.136160175954004, 0.045389176668293313, -7.2478166224933955e-14, 1.2706474296768595, 113.83426223054738, -4.9786563760534364e-16] },
+            }, expected: [0, 35.136160175954004, 0.045389176668294652, 0, 1.270647429676897, 113.83426223054738, 0] },
             { label: 'threshold-1-1-0', input: {
                 motorRatedPower: 100, motorMeasuredPower: 60, motorRpm: 1780,
                 lineFrequency: moduleInstance.LineFrequency.FREQ60, efficiencyClass: moduleInstance.MotorEfficiencyClass.ENERGY_EFFICIENT, specifiedEfficiency: 0.93000000000000005,
@@ -301,6 +302,31 @@ describe('MotorShaftPower stateless WASM API', function () {
                 }
             });
         }
+    });
+
+    it('uses the no-load power factor at and below the operating no-load current', function () {
+        const data = { ...input(), loadEstimationMethod: moduleInstance.LoadEstimationMethod.CURRENT };
+        for (const fieldVoltage of [440, 460, 480]) {
+            const ratio = fieldVoltage / data.ratedVoltage;
+            const threshold = ratio * 35.136160175954011;
+            const pf = 0.045389176668294652 / (ratio * ratio);
+            for (const fieldCurrent of [0, 20, threshold - 0.01, threshold]) {
+                const result = moduleInstance.calculateMotorShaftPower({ ...data, fieldVoltage, fieldCurrent });
+                assert.strictEqual(result.current, fieldCurrent);
+                assert.strictEqual(result.shaftPower, 0);
+                assert.strictEqual(result.loadFactor, 0);
+                assert.strictEqual(result.efficiency, 0);
+                assert.closeTo(result.estimatedFLA, 113.83426223054738, 1e-9);
+                assert.closeTo(result.powerFactor, pf, 1e-12);
+                assert.closeTo(result.power, Math.sqrt(3) * fieldVoltage * fieldCurrent * pf / 1000, 1e-10);
+            }
+            const above = moduleInstance.calculateMotorShaftPower({ ...data, fieldVoltage, fieldCurrent: threshold + 0.01 });
+            assert.isAbove(above.shaftPower, 0);
+        }
+        const low = moduleInstance.calculateMotorShaftPower({ ...data, fieldVoltage: 440, fieldCurrent: 34 });
+        assert.closeTo(low.shaftPower, 2.004006846986985, 1e-9);
+        assert.closeTo(low.loadFactor, 0.020044375476881773, 1e-10);
+        assert.closeTo(low.efficiency, 0.5355644315373489, 1e-10);
     });
 
     it('does not mutate inputs or retain state and ignores the inactive measurement', function () {

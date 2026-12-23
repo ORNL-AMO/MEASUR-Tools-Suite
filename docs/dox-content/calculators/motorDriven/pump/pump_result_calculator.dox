@@ -55,10 +55,13 @@
  * | Drive | V-belt, notched V-belt, or synchronous belt | Estimate drive loss from empirical power-dependent curves. |
  *
  * @heading{Existing Condition: Start with the Motor Measurement}
- * The motor model develops current, efficiency, power factor, and input-power values at one-percent
- * load intervals. The search begins at one-percent load for the measured-power method and at zero load
- * for the measured-current method. It brackets the measurement between two modeled points and linearly
- * interpolates the load factor and motor quantities.
+ * The @ref motor_shaft_power_calculator "Motor Shaft Power Calculator" estimates the operating
+ * point from measured power or current. At or below the modeled no-load current at operating
+ * voltage, the current method reports zero shaft power and uses the no-load power factor to
+ * estimate electrical input. Pump efficiency is undefined at zero shaft power.
+ *
+ * For higher currents and for the measured-power method, the model uses two points one percent
+ * of rated load apart to interpolate the load factor and motor quantities.
  *
  * If @math{X} is either modeled motor power or voltage-adjusted current, the interpolated load factor is:
  * @formula{pump-result-existing-load-interpolation;
