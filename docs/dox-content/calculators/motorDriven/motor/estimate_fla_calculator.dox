@@ -11,7 +11,8 @@
  *
  * @heading{Decision Path}
  * 1. Use @ref poles_calculator with rated speed and nominal 50 Hz or 60 Hz frequency to select a
- *    pole index.
+ *    pole count. For Premium motors with eight or more poles, use the six-pole model for
+ *    both the reference current and the load multipliers.
  * 2. Evaluate the basic current curve and the standard, energy-efficient, or premium multiplier
  *    curve for rated power.
  * 3. Evaluate six load-interval multipliers in fixed order: 0, 25, 50, 75, 100, and 125 percent.
@@ -97,13 +98,13 @@
  * - For the specified class, specified efficiency must be greater than zero because the full-load
  *   correction divides by it. Other classes ignore this input. This precondition is not validated;
  *   zero can produce a non-finite estimated full-load current.
- * - Premium current coefficients support only 2-, 4-, and 6-pole motors (pole indices 0 through 2).
- *   A speed/frequency pair classified as 8, 10, or 12 poles is unsupported for PREMIUM and would
- *   index beyond its three-column table. Those nominal pole bands must not be passed to this class;
- *   no clamping, fallback, or validation is applied.
+ * - Premium curves cover 2-, 4- and 6-pole motors. For 8, 10 or 12 poles, the full-load
+ *   estimate and all six anchors use the 6-pole Premium curve as an approximation. For example,
+ *   a 100 hp, 460 V Premium motor at 60 Hz has an estimated FLA of 118.45 A at either
+ *   1180 rpm (6 poles) or 880 rpm (8 poles).
  * - The interval array has exactly six values, always ordered 0 through 125 percent as documented.
- * - The original regression or experimental source of the coefficient tables, pole selection
- *   behavior and efficiency-class selection is not recorded in this repository.
+ * - MEASUR's Full-Load Amps help attributes the current curves to commercially available motors
+ *   and motors in the original MotorMaster database.
  * - The calculation does not reject nonpositive voltage or out-of-domain speed and power.
  *   Such inputs are outside its intended use; callers should provide physically meaningful motor
  *   nameplate values.

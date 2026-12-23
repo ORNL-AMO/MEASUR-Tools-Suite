@@ -8,7 +8,7 @@ export interface EstimateFLAInput {
     motorRpm: number;
     /** Nominal electrical line-frequency selection. */
     lineFrequency: LineFrequency;
-    /** Motor efficiency classification. PREMIUM supports only 2-, 4-, or 6-pole speed/frequency selections. */
+    /** Motor efficiency class. PREMIUM uses the six-pole current model above six poles. */
     efficiencyClass: MotorEfficiencyClass;
     /** Specified motor efficiency, dimensionless fraction. Must be greater than zero for SPECIFIED; ignored otherwise. */
     specifiedEfficiency: number;
@@ -42,7 +42,8 @@ export interface EstimateFLAOutput {
 
 /**
  * Estimates a motor's full-load current and retained partial-load current anchors.
- * PREMIUM supports only 2, 4, or 6 poles; SPECIFIED requires positive specifiedEfficiency.
+ * PREMIUM uses the six-pole model for both FLA and all six anchors at eight or more poles.
+ * For SPECIFIED, supply an efficiency above zero and at most one.
  * Equal baseline-efficiency distances select ENERGY_EFFICIENT. Input preconditions are not validated.
  *
  * @param input Motor nameplate and efficiency-class inputs.

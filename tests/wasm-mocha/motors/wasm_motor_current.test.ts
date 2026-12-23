@@ -174,6 +174,14 @@ describe('MotorCurrent stateless WASM API', function () {
         }
     });
 
+    it('uses the six-pole curve for both current paths on an eight-pole Premium motor', function () {
+        const input = makeInput({ motorRpm: 880, efficiencyClass: moduleInstance.MotorEfficiencyClass.PREMIUM });
+        const result = moduleInstance.calculateMotorCurrent(input, 113.8);
+        assert.closeTo(result.estimatedFLA, 118.4520959249, 1e-9);
+        assert.closeTo(result.current, 47.4701163914, 1e-9);
+        assert.closeTo(moduleInstance.calculateOptimalMotorCurrent(input), 49.4106746955, 1e-9);
+    });
+
     it('has no retained load or FLA state and does not modify input', function () {
         const input = Object.freeze(makeInput({ loadFactor: 2 }));
         const before = { ...input };

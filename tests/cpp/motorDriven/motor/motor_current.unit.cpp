@@ -19,6 +19,15 @@ TEST_CASE("Motor current retains original supplied-FLA goldens", "[motor_current
           Approx(426.5420335857));
 }
 
+TEST_CASE("Both premium current paths use the six-pole curve at eight poles", "[motor_current]") {
+    const motor_current::Input input = {100, 880, Motor::LineFrequency::FREQ60,
+                                        Motor::EfficiencyClass::PREMIUM, 0, 0.25, 460};
+    const auto result = motor_current::calculate(input, 113.8);
+    CHECK(result.estimated_fla == Approx(118.4520959249));
+    CHECK(result.current == Approx(47.4701163914));
+    CHECK(motor_current::calculateOptimal(input) == Approx(49.4106746955));
+}
+
 TEST_CASE("Motor current preserves both legacy paths and interpolation boundaries", "[motor_current]") {
     struct Golden {
         motor_current::Input input;
