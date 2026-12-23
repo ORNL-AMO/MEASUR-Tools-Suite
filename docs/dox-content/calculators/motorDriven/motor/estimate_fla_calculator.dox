@@ -1,130 +1,295 @@
 /**
  * @defgroup estimate_fla_calculator Estimated Full-Load Current Calculator
  * @ingroup equipment_and_property_calculators
- * @brief Estimates motor full-load current and retains six coefficient-curve current anchors.
+ * @brief Estimates full-load current at rated voltage and returns six current values at 460 V.
  * @details
- * The calculator estimates a motor's full-load current (FLA) when a measured nameplate current is
- * unavailable. It classifies the motor by pole count, evaluates retained empirical current curves
- * from rated horsepower, then selects the requested efficiency class. The output includes both a
- * voltage- and, where applicable, specified-efficiency-adjusted full-load estimate and the
- * partial-load current anchors used by @ref motor_current_calculator.
+ * When a motor's nameplate current is unavailable, how many amps will it draw at full load?
+ * MEASUR estimates full-load amps (FLA) from rated power, speed, frequency, efficiency class
+ * and rated voltage. For the Specified class, the estimate also accounts for the supplied efficiency.
+ *
+ * The calculator returns two results in amperes. Use **estimated FLA** for the motor at its rated
+ * voltage. The **six current anchors** describe the selected curve at 460 V for use by
+ * @ref motor_current_calculator. All six stay at that reference voltage, including the 100% anchor.
  *
  * @heading{Decision Path}
  * 1. Use @ref poles_calculator with rated speed and nominal 50 Hz or 60 Hz frequency to select a
  *    pole index.
  * 2. Evaluate the basic current curve and the standard, energy-efficient, or premium multiplier
- *    curve for rated power.
- * 3. Evaluate six load-interval multipliers in fixed order: 0, 25, 50, 75, 100, and 125 percent.
- * 4. Multiply the selected current curve by each interval multiplier to retain the six anchors.
- * 5. Apply the 460 V reference-voltage correction to the 100-percent anchor. For the specified
- *    class, also select the closer standard or energy-efficient efficiency baseline and adjust the
- *    full-load result by that baseline's efficiency ratio.
- *
- * @heading{Coefficient Curves}
- * Each retained curve has the same double-exponential form:
- * @formula{estimate-fla-curve;
- *   C(P_r)=A+B e^{-D P_r}+E e^{-F P_r}
- * }
- * @symtable
- * @symrow{C(P_r); Basic current curve at rated power; \ampere\per\horsepower}
- * @symrow{C(P_r); Class or interval multiplier curve at rated power; \unitless}
- * @symrow{P_r; Rated motor power; \horsepower}
- * @symrow{A,B,E; Retained basic-current-curve coefficients; \ampere\per\horsepower}
- * @symrow{A,B,E; Retained class and interval multiplier coefficients; \unitless}
- * @symrow{D,F; Retained exponential coefficients; \per\horsepower}
- * @symrow{e; Natural exponential base; \unitless}
- * @endsymtable
- *
- * The basic reference current is @math{I_b=P_rC_b(P_r)}. The standard and energy-efficient
- * reference currents are @math{I_s=I_bC_s(P_r)} and @math{I_e=I_bC_e(P_r)}. Premium uses
- * @math{I_p=I_bC_p(P_r)}. The chosen class reference current @math{I_c} is multiplied by each
- * interval curve @math{M_j} to produce @math{I_j=I_cM_j(P_r)}.
- *
- * @symtable
- * @symrow{I_b; Basic reference current; \ampere}
- * @symrow{I_s,I_e,I_p; Standard, energy-efficient, and premium reference currents; \ampere}
- * @symrow{I_c; Selected class reference current; \ampere}
- * @symrow{M_j; Retained partial-load multiplier at interval j; \unitless}
- * @symrow{I_j; Retained partial-load current anchor; \ampere}
- * @symrow{j; Interval in the fixed sequence 0, 25, 50, 75, 100, 125 percent; \percent}
- * @endsymtable
- *
- * @heading{Specified-Efficiency Baseline}
- * For the specified class, the calculation obtains full-load motor efficiencies from
- * @ref motor_efficiency_calculator for the standard and energy-efficient classes. It chooses the
- * baseline @math{b} with the smaller absolute difference from the input specified efficiency:
- * @formula{estimate-fla-specified-baseline;
- *   b=\underset{x\in\{s,e\}}{\operatorname{argmin}}\,|\eta_x-\eta_{spec}|
- * }
- * If both absolute differences are exactly equal, the retained strict comparison selects the
- * energy-efficient baseline. The premium curve is not a candidate for specified-efficiency selection.
- * The six partial-load anchors then use that selected current curve. The specified-efficiency ratio
- * is intentionally not applied to those anchors; it is applied only to the public full-load result.
+ *    curve for rated power. For Specified, use the Standard or Energy Efficient class whose
+ *    full-load efficiency is closer to the supplied value.
+ * 3. Evaluate the load multipliers at 0%, 25%, 50%, 75%, 100% and 125% of rated load.
+ * 4. Multiply the class reference current by each load multiplier to get the six anchors.
+ * 5. Multiply the 100% anchor by @math{460/V_r} to estimate FLA. For Specified, also multiply
+ *    by @math{\eta_b/\eta_{spec}}. Return all six anchors unchanged.
  *
  * @heading{Estimated Full-Load Current}
- * With @math{V_r} as rated voltage and 460 V as the retained curve reference voltage, the output
- * full-load estimate is:
+ * The reference voltage of the empirical current curves is 460 V. For Standard, Energy Efficient
+ * and Premium motors, scale the full-load anchor to the rated voltage.
  * @formula{estimate-fla-full-load;
  *   I_{FLA}=I_{100}\frac{460}{V_r}
  * }
- * For the specified class only:
+ * @symtable
+ * @symrow{I_{FLA}; Estimated full-load current at rated voltage; \ampere}
+ * @symrow{I_{100}; Current at 100% load on the selected 460 V curve; \ampere}
+ * @symrow{460; Reference voltage; \volt}
+ * @symrow{V_r; Rated voltage on the motor nameplate; \volt}
+ * @endsymtable
+ *
+ * For Specified, the efficiency ratio adjusts only the full-load estimate.
  * @formula{estimate-fla-full-load-specified;
  *   I_{FLA,spec}=I_{100,b}\frac{460}{V_r}\frac{\eta_b}{\eta_{spec}}
  * }
  * @symtable
- * @symrow{I_{FLA}; Estimated full-load current; \ampere}
- * @symrow{I_{100}; Retained 100-percent current anchor; \ampere}
- * @symrow{V_r; Motor rated voltage; \volt}
- * @symrow{460; Empirical curve reference voltage; \volt}
+ * @symrow{I_{FLA,spec}; Estimated full-load current for the specified efficiency; \ampere}
+ * @symrow{I_{100,b}; Full-load anchor on the selected baseline curve at 460 V; \ampere}
+ * @symrow{460; Reference voltage; \volt}
+ * @symrow{V_r; Rated voltage on the motor nameplate; \volt}
  * @symrow{\eta_b; Full-load efficiency of the selected baseline; \unitless}
- * @symrow{\eta_{spec}; Input specified efficiency; \unitless}
+ * @symrow{\eta_{spec}; Specified full-load efficiency as a fraction; \unitless}
  * @endsymtable
  *
- * The 460 V value is a property of the retained empirical model, so it is local to this calculator.
- * This calculator does not convert horsepower to kilowatts. Its dependency, the motor-efficiency
- * calculator, uses the shared rounded conversion constant `physics::conversions::kBhpToKw` (0.746)
- * in `physics/constants.h` where that conversion is required.
+ * @heading{Specified-Efficiency Baseline}
+ * For a Specified motor, @ref motor_efficiency_calculator supplies the Standard and Energy
+ * Efficient full-load efficiencies for the same motor power, speed and frequency. MEASUR selects
+ * the class closest to the supplied efficiency. An exact tie selects Energy Efficient.
+ * @formula{estimate-fla-specified-baseline;
+ *   b=\begin{cases}
+ *   s & \text{if } |\eta_s-\eta_{spec}| < |\eta_e-\eta_{spec}| \\
+ *   e & \text{otherwise}
+ *   \end{cases}
+ * }
+ * @symtable
+ * @symrow{b; Selected baseline class, Standard (s) or Energy Efficient (e); \unitless}
+ * @symrow{\eta_s,\eta_e; Standard and Energy Efficient full-load efficiencies; \unitless}
+ * @symrow{\eta_{spec}; Specified full-load efficiency; \unitless}
+ * @endsymtable
+ *
+ * @heading{Coefficient Curves}
+ * Select a row from the @ref estimate_fla_coefficients "coefficient tables" for the pole count
+ * and curve of interest. Each row supplies five coefficients. Depending on the row,
+ * @math{Y(P_r)} gives the basic current per horsepower, a class multiplier or a load multiplier.
+ * @formula{estimate-fla-curve;
+ *   Y(P_r)=A+B e^{-D P_r}+E e^{-F P_r}
+ * }
+ * @symtable
+ * @symrow{Y(P_r); Value of the selected curve, either current per horsepower @unitb{\ampere\per\horsepower} or a multiplier; \unitless}
+ * @symrow{P_r; Rated motor power; \horsepower}
+ * @symrow{C_b(P_r); Basic current per horsepower; \ampere\per\horsepower}
+ * @symrow{C_s(P_r),C_e(P_r),C_p(P_r); Standard, Energy Efficient and Premium class multipliers; \unitless}
+ * @symrow{M_j(P_r); Load multiplier at load point j; \unitless}
+ * @symrow{A,B,E; Coefficients for the basic curve @unitb{\ampere\per\horsepower} or for a multiplier; \unitless}
+ * @symrow{D,F; Exponential decay coefficients; \per\horsepower}
+ * @symrow{e; Base of the natural logarithm; \unitless}
+ * @endsymtable
+ *
+ * Multiply the basic current per horsepower by rated horsepower and the selected class
+ * multiplier to get the reference current.
+ * Each load multiplier then gives one point on the 460 V current curve.
+ * @formula{estimate-fla-anchors;
+ *   I_{ref}=P_r C_b(P_r) C_x(P_r),\qquad I_j=I_{ref} M_j(P_r)
+ * }
+ * @symtable
+ * @symrow{I_{ref}; Reference current for the selected class; \ampere}
+ * @symrow{P_r; Rated motor power; \horsepower}
+ * @symrow{C_b(P_r); Basic current per horsepower; \ampere\per\horsepower}
+ * @symrow{C_x(P_r); Multiplier for the selected class, one of @math{C_s}, @math{C_e} or @math{C_p}; \unitless}
+ * @symrow{I_j; Current anchor at load point j; \ampere}
+ * @symrow{M_j(P_r); Load multiplier at load point j; \unitless}
+ * @symrow{j; Load as a percentage of rated load, one of 0, 25, 50, 75, 100 or 125; \percent}
+ * @endsymtable
+ *
+ * At full load the multiplier is 1 for every pole count, so the 100% anchor equals the class
+ * reference current. The positive no-load multiplier accounts for current drawn at zero shaft load.
  *
  * @heading{Worked Example}
- * A 50 hp, 1800 rpm, 60 Hz standard motor with a 100 V rated voltage produces retained current
- * anchors of approximately 18.88, 23.62, 34.06, 46.50, 60.38, and 75.54 A. Applying
- * the reference-voltage correction to the 100-percent anchor gives
- * @math{60.38\times460/100\approx277.75} A. The other five anchors keep their listed values.
+ * Consider a 50 hp, 1780 rpm, 60 Hz motor rated at 230 V. Its speed and frequency select the
+ * four-pole rows. For the Standard class, the basic curve gives @math{C_b(50)\approx1.172957} A/hp
+ * and the class multiplier is @math{C_s(50)\approx1.029560}. The reference current is
+ * @math{50\times1.172957\times1.029560\approx60.38} A.
+ *
+ * | Load | Load multiplier | Current anchor at 460 V (A) |
+ * |---:|---:|---:|
+ * | 0% | 0.312638 | 18.88 |
+ * | 25% | 0.391201 | 23.62 |
+ * | 50% | 0.564102 | 34.06 |
+ * | 75% | 0.770184 | 46.50 |
+ * | 100% | 1.000000 | 60.38 |
+ * | 125% | 1.251000 | 75.54 |
+ *
+ * **Standard.** At 230 V the estimated FLA is @math{60.38\times460/230\approx120.76} A.
+ *
+ * **Specified at 92% efficiency.** Enter 0.92. The full-load efficiencies are 0.913894 for
+ * Standard and 0.938389 for Energy Efficient. Standard is closer to 0.92, so the model uses
+ * its current curve. The estimated FLA is @math{120.76\times0.913894/0.92\approx119.96} A.
+ *
+ * Both calculations return all six anchors unchanged. The 100% anchor is 60.38 A in both cases.
  *
  * @heading{Inputs, Limits, and Appropriate Use}
- * - Rated power is hp, speed is rpm, voltage is V, and currents are A. Specified efficiency is a
- *   dimensionless fraction, not a percentage point value.
- * - For the specified class, specified efficiency must be greater than zero because the full-load
- *   correction divides by it. Other classes ignore this input. This precondition is not validated;
+ * - Supply rated power in hp, speed in rpm and rated voltage in V. Use positive values for all three.
+ * - For Specified, supply an efficiency above zero and at most one. Other classes ignore this input.
+ *   The efficiency adjustment divides by the supplied fraction, so
  *   zero can produce a non-finite estimated full-load current.
  * - Premium current coefficients support only 2-, 4-, and 6-pole motors (pole indices 0 through 2).
  *   A speed/frequency pair classified as 8, 10, or 12 poles is unsupported for PREMIUM and would
  *   index beyond its three-column table. Those nominal pole bands must not be passed to this class;
  *   no clamping, fallback, or validation is applied.
  * - The interval array has exactly six values, always ordered 0 through 125 percent as documented.
- * - The original regression or experimental source of the coefficient tables, pole selection
- *   behavior and efficiency-class selection is not recorded in this repository.
+ * - MEASUR's Full-Load Amps help attributes the current curves to commercially available motors
+ *   and motors in the original MotorMaster database.
  * - The calculation does not reject nonpositive voltage or out-of-domain speed and power.
- *   Such inputs are outside its intended use; callers should provide physically meaningful motor
- *   nameplate values.
- * - Use this calculation for MEASUR current estimates and related interpolation when measured FLA is
- *   unavailable. Do not use it as a nameplate substitute, protection-setting authority, or motor
- *   certification result.
+ *   Callers must check the input ranges before using the estimate.
+ * - Use the estimate for motor assessments when nameplate current is unavailable. Use manufacturer
+ *   data for protection settings and certification.
  *
  * @heading{Public Calculation Interfaces}
- * C++ callers use a stateless value API:
+ * The C++ example uses the Standard motor above.
  * @code{.cpp}
  * const auto result = estimate_fla::calculate({
- *     50.0,
- *     1800.0,
- *     Motor::LineFrequency::FREQ60,
- *     Motor::EfficiencyClass::STANDARD,
- *     0.0,
- *     100.0,
+ *     50.0,                              // Rated motor power [hp]
+ *     1780.0,                            // Motor speed [rpm]
+ *     Motor::LineFrequency::FREQ60,      // Line frequency [60 Hz]
+ *     Motor::EfficiencyClass::STANDARD,  // Efficiency class
+ *     0.0,                               // Specified efficiency (unused for Standard)
+ *     230.0                              // Rated voltage [V]
  * });
  * @endcode
  *
  * WebAssembly callers pass an `EstimateFLAInput` plain object to `calculateEstimateFLA` and receive
- * an `EstimateFLAOutput` plain object. The six `partialLoadCurrents` values are a fixed tuple; none
- * of the input, output, or tuple requires `delete()`.
+ * an `EstimateFLAOutput` plain object. The `estimatedFLA` field gives the estimate at rated voltage.
+ * The `partialLoadCurrents` tuple holds six currents at 460 V in increasing load order.
+ * These values require no cleanup.
+ *
+ * @anchor estimate_fla_coefficients
+ * @heading{Complete Coefficient Tables}
+ * Choose the basic curve and one class multiplier for the motor's pole count. Then use the
+ * six load rows for that same pole count. For Specified, use the selected baseline's class
+ * multiplier. The coefficients below use the full precision of the model.
+ *
+ * <details><summary>Basic current curve</summary>
+ *
+ * | Poles | A | B | D | E | F |
+ * |---:|---:|---:|---:|---:|---:|
+ * | 2 | 1.07000005 | 0.04457 | 0.00075042 | 0.1177211 | 0.0328443 |
+ * | 4 | 1.07860196 | 0.06776789 | 0.00112793 | 0.1706723 | 0.03456966 |
+ * | 6 | 1.11131799 | 0.1038059 | 0.00208467 | 0.3346993 | 0.1037901 |
+ * | 8 | 1.20000005 | 0.09800907 | 0.00239285 | 0.44619089 | 0.07508431 |
+ * | 10 | 1.25399995 | 0.10241948 | 0.00239285 | 0.46626949 | 0.07508431 |
+ * | 12 | 1.296 | 0.1058498 | 0.00239285 | 0.48188618 | 0.07508431 |
+ *
+ * </details>
+ *
+ * <details><summary>Standard multiplier</summary>
+ *
+ * | Poles | A | B | D | E | F |
+ * |---:|---:|---:|---:|---:|---:|
+ * | 2 | 1.00199997 | 0.0305805 | 0.00538086 | 0.02411943 | 0.03430828 |
+ * | 4 | 1.00150001 | 0.02305459 | 0.00630689 | 0.02706193 | 0.01757208 |
+ * | 6 | 1.00399995 | 0.06148619 | 0.01415263 | 1.247298 | 0.72734421 |
+ * | 8 | 1.005 | 0.04535436 | 0.01991553 | 24.98793983 | 1.14514899 |
+ * | 10 | 1.005 | 0.04535436 | 0.01991553 | 24.98793983 | 1.14514899 |
+ * | 12 | 1.005 | 0.04535436 | 0.01991553 | 24.98793983 | 1.14514899 |
+ *
+ * </details>
+ *
+ * <details><summary>Energy-efficient multiplier</summary>
+ *
+ * | Poles | A | B | D | E | F |
+ * |---:|---:|---:|---:|---:|---:|
+ * | 2 | 0.99800003 | -0.00686105 | 0.00086324 | -0.02477271 | 0.07267418 |
+ * | 4 | 0.99959999 | -0.00768858 | 0.00471104 | -0.01760195 | 0.04482816 |
+ * | 6 | 0.99800003 | -0.01313299 | 0.01482941 | -0.2489823 | 0.63720071 |
+ * | 8 | 0.995 | -0.02334039 | 0.05637734 | -0.79541528 | 0.59844083 |
+ * | 10 | 0.995 | -0.02334039 | 0.05637734 | -0.79541528 | 0.59844083 |
+ * | 12 | 0.995 | -0.02334039 | 0.05637734 | -0.79541528 | 0.59844083 |
+ *
+ * </details>
+ *
+ * <details><summary>Premium multiplier</summary>
+ *
+ * | Poles | A | B | D | E | F |
+ * |---:|---:|---:|---:|---:|---:|
+ * | 2 | 0.972803032 | 2.132557437 | 0.013323999 | -2.145127031 | 0.013678436 |
+ * | 4 | 0.988822468 | 0.385982899 | 0.410275377 | -0.045828557 | 0.057848012 |
+ * | 6 | 0.990453682 | -0.775656291 | 0.078563841 | 0.735405576 | 0.071461107 |
+ *
+ * </details>
+ *
+ * <details><summary>2-pole load multipliers</summary>
+ *
+ * | Poles | Load (%) | A | B | D | E | F |
+ * |---:|---:|---:|---:|---:|---:|---:|
+ * | 2 | 0 | 0.2385152 | 0.04319932 | 0.01191111 | 0.176818 | 0.1847319 |
+ * | 2 | 25 | 0.31999999 | 0.03559835 | 0.00243387 | 0.1282783 | 0.1831789 |
+ * | 2 | 50 | 0.51999998 | 0.02311537 | 0.00018377 | 0.08376596 | 0.16219489 |
+ * | 2 | 75 | 0.75400001 | 0.00837315 | 0.00013998 | 0.03318606 | 0.1855139 |
+ * | 2 | 100 | 1 | 0 | 0 | 0 | 0 |
+ * | 2 | 125 | 1.253 | 0 | 0 | 0 | 0 |
+ *
+ * </details>
+ *
+ * <details><summary>4-pole load multipliers</summary>
+ *
+ * | Poles | Load (%) | A | B | D | E | F |
+ * |---:|---:|---:|---:|---:|---:|---:|
+ * | 4 | 0 | 0.26803651 | 0.08 | 0.01172604 | 0.2029126 | 0.15413959 |
+ * | 4 | 25 | 0.3535319 | 0.06387088 | 0.01068725 | 0.1705882 | 0.1315202 |
+ * | 4 | 50 | 0.54000002 | 0.02691548 | 0.00297117 | 0.09793611 | 0.09374535 |
+ * | 4 | 75 | 0.76428652 | 0.0081415 | 0.00686711 | 0.0471422 | 0.1191377 |
+ * | 4 | 100 | 1 | 0 | 0 | 0 | 0 |
+ * | 4 | 125 | 1.251 | 0 | 0 | 0 | 0 |
+ *
+ * </details>
+ *
+ * <details><summary>6-pole load multipliers</summary>
+ *
+ * | Poles | Load (%) | A | B | D | E | F |
+ * |---:|---:|---:|---:|---:|---:|---:|
+ * | 6 | 0 | 0.28999999 | 0.07532283 | 0.00291026 | 0.2405144 | 0.09842682 |
+ * | 6 | 25 | 0.39519981 | 0.06387088 | 0.01068725 | 0.1705882 | 0.1315202 |
+ * | 6 | 50 | 0.55500001 | 0.03 | 0.00380051 | 0.13686571 | 0.15484551 |
+ * | 6 | 75 | 0.76973772 | 0.02362101 | 0.08841167 | 0.02321446 | 0.08854395 |
+ * | 6 | 100 | 1 | 0 | 0 | 0 | 0 |
+ * | 6 | 125 | 1.254 | 0 | 0 | 0 | 0 |
+ *
+ * </details>
+ *
+ * <details><summary>8-pole load multipliers</summary>
+ *
+ * | Poles | Load (%) | A | B | D | E | F |
+ * |---:|---:|---:|---:|---:|---:|---:|
+ * | 8 | 0 | 0.33000001 | 0.06 | 0.00125301 | 0.1939563 | 0.05575958 |
+ * | 8 | 25 | 0.43000001 | 0.1060414 | 0.031788 | 0.115 | 0.15824869 |
+ * | 8 | 50 | 0.56062472 | 0.04872012 | 0.00041673 | 0.0841061 | 0.05538078 |
+ * | 8 | 75 | 0.78429687 | 0.00763685 | 0.0023581 | 0.00756603 | 0.00250876 |
+ * | 8 | 100 | 1 | 0 | 0 | 0 | 0 |
+ * | 8 | 125 | 1.237 | 0 | 0 | 0 | 0 |
+ *
+ * </details>
+ *
+ * <details><summary>10-pole load multipliers</summary>
+ *
+ * | Poles | Load (%) | A | B | D | E | F |
+ * |---:|---:|---:|---:|---:|---:|---:|
+ * | 10 | 0 | 0.37 | 0.04507853 | 0.00098519 | 0.20683549 | 0.0551472 |
+ * | 10 | 25 | 0.44 | 0.04205693 | 0.00121622 | 0.1764105 | 0.05516704 |
+ * | 10 | 50 | 0.57857579 | 0.06270286 | 0.0005819 | 0.08895831 | 0.05197735 |
+ * | 10 | 75 | 0.78581947 | 0.01749944 | 0.00068763 | 0.01809594 | 0.03981217 |
+ * | 10 | 100 | 1 | 0 | 0 | 0 | 0 |
+ * | 10 | 125 | 1.233 | 0 | 0 | 0 | 0 |
+ *
+ * </details>
+ *
+ * <details><summary>12-pole load multipliers</summary>
+ *
+ * | Poles | Load (%) | A | B | D | E | F |
+ * |---:|---:|---:|---:|---:|---:|---:|
+ * | 12 | 0 | 0.41999999 | 0.04507853 | 0.00098519 | 0.20683549 | 0.0551472 |
+ * | 12 | 25 | 0.5 | 0.04205693 | 0.00121622 | 0.1764105 | 0.05516704 |
+ * | 12 | 50 | 0.61000001 | 0.06270286 | 0.0005819 | 0.08895831 | 0.05197735 |
+ * | 12 | 75 | 0.80000001 | 0.01749944 | 0.00068763 | 0.01809594 | 0.03981217 |
+ * | 12 | 100 | 1 | 0 | 0 | 0 | 0 |
+ * | 12 | 125 | 1.215 | 0 | 0 | 0 | 0 |
+ *
+ * </details>
+ *
  */
