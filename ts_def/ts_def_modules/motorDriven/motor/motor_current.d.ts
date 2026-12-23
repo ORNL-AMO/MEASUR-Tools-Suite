@@ -9,9 +9,9 @@ export interface MotorCurrentInput {
     motorRpm: number;
     /** Nominal electrical line-frequency selection. */
     lineFrequency: LineFrequency;
-    /** Motor efficiency class. PREMIUM supports only 2-, 4-, or 6-pole speed/frequency selections. */
+    /** Motor efficiency class. PREMIUM uses the six-pole current model above six poles. */
     efficiencyClass: MotorEfficiencyClass;
-    /** Efficiency, dimensionless fraction. Must be positive for SPECIFIED; ignored otherwise. */
+    /** Dimensionless efficiency fraction above zero and at most one for SPECIFIED, ignored otherwise. */
     specifiedEfficiency: number;
     /** Fraction of rated motor load, dimensionless. Values above 1.5 evaluate at 1.5; negative values extrapolate. */
     loadFactor: number;
@@ -29,8 +29,8 @@ export interface MotorCurrentOutput {
 
 /**
  * Calculates current using model anchors normalized to supplied full-load current.
- * Model preconditions are caller-owned and unvalidated: positive rated voltage, positive specified
- * efficiency for SPECIFIED, and 2/4/6 poles for PREMIUM. Input is not modified.
+ * Callers check for positive rated power, speed and voltage, nonnegative load and a valid efficiency
+ * for SPECIFIED. The calculator does not validate or modify the input.
  *
  * @param input Motor nameplate and fractional-load inputs; plain object with no cleanup.
  * @param fullLoadAmps Supplied full-load current, units A. Zero produces zero current.

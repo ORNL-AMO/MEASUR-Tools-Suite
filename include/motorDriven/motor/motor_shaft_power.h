@@ -21,7 +21,7 @@ struct Input {
     double motor_measured_power;              ///< Measured real electrical input @unitb{\kilo\watt}; ignored in CURRENT mode.
     double motor_rpm;                         ///< Nameplate speed @unitb{\revolution\per\minute}.
     Motor::LineFrequency line_frequency;      ///< Nominal electrical line-frequency selection.
-    Motor::EfficiencyClass efficiency_class;  ///< Efficiency model; current-model PREMIUM supports 2/4/6 poles.
+    Motor::EfficiencyClass efficiency_class;  ///< PREMIUM uses the six-pole current model above six poles.
     double specified_efficiency;              ///< Efficiency fraction @unitb{\unitless}; used for SPECIFIED only.
     double rated_voltage;                     ///< Nameplate line-to-line voltage @unitb{\volt}.
     double full_load_amps;                    ///< Supplied full-load current @unitb{\ampere}; zero is not an estimation sentinel.
@@ -43,11 +43,12 @@ struct Result {
 
 /**
  * @brief Estimates motor shaft power and the corresponding electrical operating point.
- * @details Retains the empirical 1% load search, interpolation, voltage corrections and dependency behavior.
- * POWER starts at 0.01 load; CURRENT starts at zero. Search ends on a strict measurement exceedance
- * or load greater than 1.5, but the interpolated result is not clamped to that search range.
- * Callers supply physically appropriate nameplate and measurement data; no numerical validation or
- * defaults are applied. Degenerate inputs retain nonfinite arithmetic and dependency exceptions.
+ * @details At or below the voltage-adjusted no-load current, CURRENT returns zero shaft power,
+ * load and efficiency. It uses measured amps and the adjusted no-load power factor for input kW.
+ * Above that threshold but below the nameplate-voltage no-load current, it searches using
+ * voltage-adjusted currents. Otherwise it selects the pair at nameplate voltage.
+ * Both methods use 1% load steps. The 150% search limit does not cap the interpolated result.
+ * Callers validate inputs. Invalid inputs can produce nonfinite results or dependency errors.
  * @param[in] input Complete motor and operating data with units documented per member; not modified.
  * @return Shaft power in hp, electrical input in kW, current/estimated FLA in A, and fractional results.
  * @see @ref motor_shaft_power_calculator for formulas, worked examples and model limits.

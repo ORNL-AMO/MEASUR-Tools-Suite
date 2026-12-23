@@ -11,7 +11,7 @@ export interface MotorShaftPowerInput {
     motorRpm: number;
     /** Nominal electrical line-frequency selection. */
     lineFrequency: LineFrequency;
-    /** Efficiency model; current-model PREMIUM supports only 2/4/6 poles. */
+    /** Efficiency model. PREMIUM uses the six-pole current model above six poles. */
     efficiencyClass: MotorEfficiencyClass;
     /** Efficiency, dimensionless fraction; used for SPECIFIED only. */
     specifiedEfficiency: number;
@@ -41,18 +41,18 @@ export interface MotorShaftPowerResult {
     power: number;
     /** Independently estimated full-load current, units A; distinct from supplied FLA. */
     estimatedFLA: number;
-    /** Interpolated fraction of rated shaft load, dimensionless; not clamped to the search range. */
+    /** Fraction of rated shaft load, dimensionless. The 150% search limit does not cap the result. */
     loadFactor: number;
 }
 
 /**
- * Estimates shaft power using the retained empirical 1% load search and voltage corrections.
- * POWER preserves measured electrical kW; CURRENT preserves measured line A. Search stops on
- * strict measurement exceedance or load greater than 1.5; interpolation can extrapolate beyond
- * that range. All eleven fields are required, including the inactive measurement.
- * No numerical validation, defaults, fallback FLA or result clamping are applied. Degenerate
- * inputs retain nonfinite results and dependency errors. For meaningful results supply positive
- * rated power, voltages and FLA, and a positive specified-efficiency fraction for SPECIFIED.
+ * Estimates shaft power using 1% load steps. POWER preserves measured kW and CURRENT preserves amps.
+ * At or below the voltage-adjusted no-load current, CURRENT returns zero shaft power, load and
+ * efficiency and uses the adjusted no-load power factor with measured amps to calculate input kW.
+ * Above this threshold but below the nameplate-voltage no-load current, CURRENT searches using
+ * voltage-adjusted currents. Otherwise it selects the pair at nameplate voltage.
+ * All eleven fields are required, including the inactive measurement. Callers validate inputs.
+ * Invalid inputs can produce nonfinite results or dependency errors.
  *
  * @param input Complete motor and operating data, with units documented per field; not modified.
  * @returns Plain result: shaft hp, electrical kW, current/estimated FLA in A, and dimensionless fractions.

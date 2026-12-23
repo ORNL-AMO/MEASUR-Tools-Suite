@@ -4,7 +4,7 @@ import type { LineFrequency, MotorEfficiencyClass } from "./motorEnum";
 export interface MotorEfficiencyInput {
     /** Nominal electrical line-frequency selection. */
     lineFrequency: LineFrequency;
-    /** Measured motor speed, units rpm. */
+    /** Nameplate motor speed, units rpm. */
     motorRpm: number;
     /** Motor efficiency classification. */
     efficiencyClass: MotorEfficiencyClass;

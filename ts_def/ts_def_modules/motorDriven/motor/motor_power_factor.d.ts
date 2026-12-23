@@ -19,16 +19,17 @@ export interface MotorPowerFactorInput {
     motorCurrent: number;
     /** Operating motor efficiency, dimensionless fraction; ignored near zero load. */
     motorEfficiency: number;
-    /** Supplied RMS line-to-line voltage, units V; ignored near zero load in favor of fixed 460 V. */
+    /** RMS line-to-line voltage at the operating point, units V. */
     ratedVoltage: number;
 }
 
 /**
  * Calculates motor power factor as the ratio of real to apparent electrical power.
- * For abs(loadFactor) < 0.001, uses modeled zero-load loss and fixed 460 V;
- * otherwise uses supplied load, operating efficiency, current and voltage.
- * All fields are required. No numerical validation, defaults or clamping are applied;
- * negative and nonfinite arithmetic results and near-zero efficiency-model errors are retained.
+ * Both paths use the supplied voltage and current for apparent power.
+ * For abs(loadFactor) < 0.001, modeled zero-load loss gives real input power.
+ * Otherwise the supplied load and operating efficiency determine real input power.
+ * All fields are required. No numerical validation, defaults or clamping are applied.
+ * Results can be negative, greater than one or nonfinite.
  * For a physically meaningful near-zero SPECIFIED model, specifiedEfficiency must be positive;
  * negative values propagate the model's error.
  *

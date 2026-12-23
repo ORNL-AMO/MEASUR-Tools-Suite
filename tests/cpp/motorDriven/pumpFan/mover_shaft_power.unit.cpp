@@ -92,7 +92,8 @@ TEST_CASE("Mover shaft power preserves captured duties and both outputs", "[move
     checkFixtures(std::begin(fixtures), std::end(fixtures));
 }
 
-TEST_CASE("Mover shaft power preserves captured arithmetic boundaries", "[mover_shaft_power]") {
+TEST_CASE("Mover shaft power covers arithmetic boundaries", "[mover_shaft_power]") {
+    // Issue #222: zero-power belt efficiencies use the curve value rather than 0/0.
     const double nan = std::numeric_limits<double>::quiet_NaN();
     const double inf = std::numeric_limits<double>::infinity();
     const Fixture fixtures[] = {
@@ -105,8 +106,8 @@ TEST_CASE("Mover shaft power preserves captured arithmetic boundaries", "[mover_
         {{-1.7976931348623157e+308, Motor::Drive::DIRECT_DRIVE, 0.80000000000000004}, -1.7976931348623157e+308, 1},
         {{4.9406564584124654e-324, Motor::Drive::DIRECT_DRIVE, 0.80000000000000004}, 4.9406564584124654e-324, 1},
         {{-4.9406564584124654e-324, Motor::Drive::DIRECT_DRIVE, 0.80000000000000004}, -4.9406564584124654e-324, 1},
-        {{0, Motor::Drive::V_BELT_DRIVE, 0.80000000000000004}, 0, nan},
-        {{-0.0, Motor::Drive::V_BELT_DRIVE, 0.80000000000000004}, 0, nan},
+        {{0, Motor::Drive::V_BELT_DRIVE, 0.80000000000000004}, 0, 0.9156031},
+        {{-0.0, Motor::Drive::V_BELT_DRIVE, 0.80000000000000004}, 0, 0.9156031},
         {{inf, Motor::Drive::V_BELT_DRIVE, 0.80000000000000004}, nan, nan},
         {{-inf, Motor::Drive::V_BELT_DRIVE, 0.80000000000000004}, nan, nan},
         {{nan, Motor::Drive::V_BELT_DRIVE, 0.80000000000000004}, nan, nan},
@@ -114,8 +115,8 @@ TEST_CASE("Mover shaft power preserves captured arithmetic boundaries", "[mover_
         {{-1.7976931348623157e+308, Motor::Drive::V_BELT_DRIVE, 0.80000000000000004}, inf, -inf},
         {{4.9406564584124654e-324, Motor::Drive::V_BELT_DRIVE, 0.80000000000000004}, 4.9406564584124654e-324, 1},
         {{-4.9406564584124654e-324, Motor::Drive::V_BELT_DRIVE, 0.80000000000000004}, -4.9406564584124654e-324, 1},
-        {{0, Motor::Drive::N_V_BELT_DRIVE, 0.80000000000000004}, 0, nan},
-        {{-0.0, Motor::Drive::N_V_BELT_DRIVE, 0.80000000000000004}, 0, nan},
+        {{0, Motor::Drive::N_V_BELT_DRIVE, 0.80000000000000004}, 0, 0.9397165},
+        {{-0.0, Motor::Drive::N_V_BELT_DRIVE, 0.80000000000000004}, 0, 0.9397165},
         {{inf, Motor::Drive::N_V_BELT_DRIVE, 0.80000000000000004}, nan, nan},
         {{-inf, Motor::Drive::N_V_BELT_DRIVE, 0.80000000000000004}, nan, nan},
         {{nan, Motor::Drive::N_V_BELT_DRIVE, 0.80000000000000004}, nan, nan},
@@ -123,8 +124,8 @@ TEST_CASE("Mover shaft power preserves captured arithmetic boundaries", "[mover_
         {{-1.7976931348623157e+308, Motor::Drive::N_V_BELT_DRIVE, 0.80000000000000004}, inf, -inf},
         {{4.9406564584124654e-324, Motor::Drive::N_V_BELT_DRIVE, 0.80000000000000004}, 4.9406564584124654e-324, 1},
         {{-4.9406564584124654e-324, Motor::Drive::N_V_BELT_DRIVE, 0.80000000000000004}, -4.9406564584124654e-324, 1},
-        {{0, Motor::Drive::S_BELT_DRIVE, 0.80000000000000004}, 0, nan},
-        {{-0.0, Motor::Drive::S_BELT_DRIVE, 0.80000000000000004}, 0, nan},
+        {{0, Motor::Drive::S_BELT_DRIVE, 0.80000000000000004}, 0, 0.9758866},
+        {{-0.0, Motor::Drive::S_BELT_DRIVE, 0.80000000000000004}, 0, 0.9758866},
         {{inf, Motor::Drive::S_BELT_DRIVE, 0.80000000000000004}, nan, nan},
         {{-inf, Motor::Drive::S_BELT_DRIVE, 0.80000000000000004}, nan, nan},
         {{nan, Motor::Drive::S_BELT_DRIVE, 0.80000000000000004}, nan, nan},

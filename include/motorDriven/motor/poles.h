@@ -3,9 +3,8 @@
 /**
  * @ingroup poles_calculator
  * @file poles.h
- * @brief Declares motor pole-count classification from operating speed and line frequency.
- * @details The calculation maps measured motor speed to the supported even pole counts for
- *          50 Hz and 60 Hz motors while preserving the established fallback behavior.
+ * @brief Declares motor pole-count classification from nameplate speed and line frequency.
+ * @details Both the speed bands and the fallback use the selected line frequency.
  * @see @ref poles_calculator for formulas, speed bands, and assumptions.
  */
 
@@ -14,15 +13,15 @@
 /**
  * @ingroup poles_calculator
  * @namespace poles
- * @brief Classifies an AC motor's pole count from its operating speed and line frequency.
+ * @brief Classifies an AC motor's pole count from its nameplate speed and line frequency.
  */
 namespace poles {
 
 /**
  * @brief Calculates the motor pole count.
- * @param[in] motor_rpm Measured motor operating speed @unitb{\revolutionsPerMinute}. Must be positive.
- * @param[in] line_frequency Motor supply frequency @unitb{\hertz}.
- * @return Motor pole count @unitb{\unitless}.
+ * @param[in] motor_rpm Nameplate speed @unitb{\revolutionsPerMinute}. The caller must supply a positive speed.
+ * @param[in] line_frequency Nominal supply frequency (50 or 60) @unitb{\hertz}.
+ * @return Even pole count from 2 through 12 @unitb{\unitless}.
  */
 int calculate(double motor_rpm, Motor::LineFrequency line_frequency);
 

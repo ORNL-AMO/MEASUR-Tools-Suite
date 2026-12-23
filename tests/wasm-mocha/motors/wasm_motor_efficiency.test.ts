@@ -31,6 +31,13 @@ describe('Motor Efficiency', function () {
         assert.isNumber(efficiency);
     });
 
+    it('uses the six-pole curve at 800 rpm and 50 Hz', function () {
+        const lineFrequency = moduleInstance.LineFrequency.FREQ50;
+        const fallback = moduleInstance.calculateMotorEfficiency(makeInput({ lineFrequency, motorRpm: 800 }));
+        const sixPole = moduleInstance.calculateMotorEfficiency(makeInput({ lineFrequency, motorRpm: 950 }));
+        assert.closeTo(fallback, sixPole, 1e-12);
+    });
+
     it('preserves premium and specified-efficiency behavior', function () {
         const premiumEfficiency = moduleInstance.calculateMotorEfficiency(makeInput({
             motorRpm: 1780,
@@ -45,6 +52,23 @@ describe('Motor Efficiency', function () {
 
         assert.approximately(premiumEfficiency, 0.9612112999, 1e-10);
         assert.approximately(specifiedEfficiency, 0.95, 1e-12);
+    });
+
+    it('matches the specified full-load efficiency for either baseline', function () {
+        for (const efficiencyClass of [moduleInstance.MotorEfficiencyClass.STANDARD,
+            moduleInstance.MotorEfficiencyClass.ENERGY_EFFICIENT]) {
+            const input = makeInput({ motorRpm: 1785, efficiencyClass });
+            const specifiedEfficiency = moduleInstance.calculateMotorEfficiency(input);
+            const specifiedInput = {
+                ...input,
+                efficiencyClass: moduleInstance.MotorEfficiencyClass.SPECIFIED,
+                specifiedEfficiency
+            };
+
+            assert.approximately(moduleInstance.calculateMotorEfficiency(specifiedInput), specifiedEfficiency, 1e-12);
+            assert.approximately(moduleInstance.calculateMotorEfficiency({ ...specifiedInput, loadFactor: 1.25 }),
+                0.99 * specifiedEfficiency, 1e-12);
+        }
     });
 
     it('removes the legacy runtime constructor', function () {

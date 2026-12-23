@@ -1,19 +1,15 @@
 /**
  * @defgroup poles_calculator Motor Pole Count Calculator
  * @ingroup equipment_and_property_calculators
- * @brief Classifies an AC motor's pole count from measured speed and line frequency.
+ * @brief Classifies an AC motor's pole count from nameplate speed and line frequency.
  * @details
- * The calculator returns the even pole count used to select the appropriate motor-performance
- * coefficients elsewhere in MEASUR. It accepts a positive measured motor speed and either 50 Hz or
- * 60 Hz line frequency. The result is normally one of 2, 4, 6, 8, 10, or 12 poles. This calculation
- * classifies the motor for coefficient selection; it does not measure slip, predict speed, or
- * redesign the motor.
+ * MEASUR uses the motor's nameplate speed and nominal line frequency (50 or 60 Hz) to select
+ * the coefficient tables for motor efficiency and full-load current. For a positive nameplate
+ * speed, the result is one of 2, 4, 6, 8, 10, or 12 poles.
  *
  * @heading{Final Result}
- * The calculation first compares the measured speed with inclusive speed bands for the selected
- * line frequency. Each band corresponds to an even pole count. If no band matches, the calculator
- * applies the fallback described below. The tabulated bands are the primary classification method;
- * the fallback classifies speeds in the gaps between bands.
+ * Find the nameplate speed in the accepted speed column for the selected frequency. The first
+ * column gives the pole count. If no band matches, use the fallback below.
  *
  * | Pole count | 50 Hz synchronous speed (rpm) | Accepted 50 Hz speed (rpm) | 60 Hz synchronous speed (rpm) | Accepted 60 Hz speed (rpm) |
  * |---:|---:|---:|---:|---:|
@@ -24,23 +20,18 @@
  * | 10 | 600  | 540 to 600   | 720  | 648 to 720 |
  * | 12 | 500  | 450 to 500   | 600  | 540 to 600 |
  *
- * Both endpoints are included. For example, a 60 Hz motor measured at either 1620 rpm or 1800 rpm
+ * Both endpoints are included. For example, a 60 Hz motor rated at either 1620 rpm or 1800 rpm
  * is classified as a four-pole motor.
  *
- * @heading{How to Classify a Motor}
- * 1. Confirm that measured motor speed is positive and choose the nominal 50 Hz or 60 Hz line
- *    frequency.
- * 2. Use the corresponding frequency columns in the table and compare the measured speed with each
- *    inclusive accepted-speed band.
- * 3. Return the pole count for the matching band. These bands are checked before any fallback because
- *    they are the primary MEASUR classification rule.
- * 4. If no band matches, apply the above-range rule or fallback. Treat that result as a
- *    MEASUR-specific classification, especially for a 50 Hz input, rather than a physical estimate.
- * 5. Use the returned pole count only where the downstream motor model requests a pole class, such as
- *    selecting efficiency or full-load-current coefficients.
+ * @heading{How to Classify a %Motor}
+ * 1. Read the rated speed and corresponding frequency from the motor nameplate.
+ * 2. Compare the nameplate speed with the speed bands for that frequency.
+ * 3. If a band matches, use its pole count.
+ * 4. Otherwise, use the fallback at the same frequency and limit the result to 2 through 12 poles.
  *
  * @heading{Synchronous Speed and Pole Count}
- * The rotating magnetic field of an AC motor has synchronous speed:
+ * The synchronous speed of an AC motor's rotating magnetic field depends on the line frequency
+ * and the number of poles.
  * @formula{poles-synchronous-speed;
  *   N_s=\frac{120f}{P}
  * }
@@ -56,78 +47,73 @@
  * sourcebook gives the same relationship and explains that an induction motor operates below
  * synchronous speed because of slip @cite doe2008motorSourcebook.
  *
- * Slip is the fractional difference between synchronous and measured rotor speed:
+ * At rated load, the nameplate speed gives the following estimate of slip.
  * @formula{poles-slip;
  *   s=\frac{N_s-N}{N_s}
  * }
  * @symtable
- * @symrow{s; Motor slip fraction; \unitless}
+ * @symrow{s; Slip fraction at rated load; \unitless}
  * @symrow{N_s; Synchronous speed of the rotating magnetic field; \revolutionsPerMinute}
- * @symrow{N; Measured motor rotor speed; \revolutionsPerMinute}
+ * @symrow{N; Nameplate speed; \revolutionsPerMinute}
  * @endsymtable
  *
- * The calculator's primary bands extend from 90 percent through 100 percent of synchronous speed:
+ * The primary bands extend from 90 percent through 100 percent of synchronous speed.
  * @formula{poles-speed-band;
  *   0.9N_s(P,f)\leq N\leq N_s(P,f)
  * }
  * @symtable
- * @symrow{0.9; Retained lower-band fraction; \unitless}
+ * @symrow{0.9; Lower-band fraction; \unitless}
  * @symrow{N_s(P,f); Synchronous speed for pole count P and frequency f; \revolutionsPerMinute}
- * @symrow{N; Measured motor rotor speed; \revolutionsPerMinute}
+ * @symrow{N; Nameplate speed; \revolutionsPerMinute}
  * @symrow{P; Candidate even pole count; \unitless}
  * @symrow{f; Electrical line frequency; \hertz}
  * @endsymtable
  *
- * The 90-percent threshold is an established MEASUR classification boundary, not a statement that
- * normal motor slip is always 10 percent. Actual slip depends on motor design and load. The threshold
- * determines which coefficient tables the motor-efficiency and full-load-current models select.
+ * The 90-percent lower limit is a MEASUR model assumption. Its original source is undocumented.
+ * Actual slip depends on motor design and load.
  *
  * @heading{Fallback Classification}
- * If the measured speed is not in a table band, speeds above 3600 rpm return two poles. All other
- * positive speeds use the historical 60 Hz expression:
+ * Outside the speed bands, divide the synchronous-speed numerator by the nameplate speed,
+ * round down to the nearest even pole count, and limit the result to the supported range.
  * @formula{poles-fallback;
- *   P_f=\min\left(12,\,2\left\lfloor\frac{\left\lfloor7200/N\right\rfloor}{2}\right\rfloor\right)
+ *   P_f=\min\left(12,\,\max\left(2,\,2\left\lfloor\frac{120f/N}{2}\right\rfloor\right)\right)
  * }
  * @symtable
  * @symrow{P_f; Pole count returned by the fallback; \unitless}
- * @symrow{N; Measured motor rotor speed; \revolutionsPerMinute}
- * @symrow{7200; Numerator derived from 120 times 60 Hz; \revolutionsPerMinute}
- * @symrow{2; Even-pole step size; \unitless}
+ * @symrow{N; Nameplate speed; \revolutionsPerMinute}
+ * @symrow{f; Nominal line frequency; \hertz}
+ * @symrow{120f; Synchronous-speed numerator; \revolutionsPerMinute}
+ * @symrow{2; Minimum pole count and even-pole step size; \unitless}
  * @symrow{12; Maximum returned pole count; \unitless}
  * @symrow{\lfloor\ \rfloor; Floor operation; \unitless}
  * @endsymtable
  *
- * The fallback uses the 60 Hz numerator even when the selected line frequency is 50 Hz. It should
- * not be interpreted as a general physical formula for 50 Hz motors. The repository does not
- * record the historical source for this fallback or for the 90-percent band boundary.
+ * The numerator is 6000 rpm at 50 Hz and 7200 rpm at 60 Hz. Above the two-pole synchronous
+ * speed (3000 rpm at 50 Hz or 3600 rpm at 60 Hz), the calculator returns two poles.
+ * A result at this limit does not establish that the motor can operate at the entered speed.
  *
  * @heading{Worked Example: Primary Speed Band}
- * Consider a 60 Hz motor measured at 1780 rpm. A four-pole motor is the relevant candidate from the
- * table:
+ * Consider a 60 Hz motor with a nameplate speed of 1780 rpm. Check the four-pole band.
  *
  * 1. Its synchronous speed is @math{N_s=(120\times60)/4=1800} rpm.
- * 2. The retained lower boundary is @math{0.9N_s=0.9\times1800=1620} rpm.
- * 3. The measured speed satisfies @math{1620\leq1780\leq1800}, so it is inside the inclusive
+ * 2. The lower boundary is @math{0.9N_s=0.9\times1800=1620} rpm.
+ * 3. The nameplate speed satisfies @math{1620\leq1780\leq1800}, so it is inside the inclusive
  *    four-pole band.
  * 4. The calculator therefore returns four poles. The implied slip is
- *    @math{s=(1800-1780)/1800=0.0111}, or approximately 1.11 percent, which explains why the measured
- *    rotor speed is below synchronous speed.
+ *    @math{s=(1800-1780)/1800\approx0.0111}, or about 1.11 percent.
  *
- * This result tells downstream MEASUR motor models to use their four-pole coefficient data; it does
- * not change the measured speed or report slip as the calculator output.
+ * MEASUR uses the four-pole coefficients. Slip helps explain the speed difference and is not
+ * an output of this calculator.
  *
  * @heading{Worked Example: Fallback Classification}
- * Consider a 50 Hz motor measured at 800 rpm. The speed is above the eight-pole band of 675 to 750 rpm
- * and below the six-pole band of 900 to 1000 rpm, so no primary band matches. The retained fallback
- * gives @math{2\left\lfloor\left\lfloor7200/800\right\rfloor/2\right\rfloor=8} poles. The use of
- * 7200 means this result should not be interpreted as a general 50 Hz motor relationship.
- *
- * At either supported frequency, a measured speed of 4000 rpm bypasses the fallback expression and
- * returns two poles through the explicit above-range rule.
+ * At 50 Hz, a nameplate speed of 800 rpm falls between the eight-pole band (675 to 750 rpm)
+ * and the six-pole band (900 to 1000 rpm). The fallback gives
+ * @math{2\left\lfloor(6000/800)/2\right\rfloor=2\left\lfloor3.75\right\rfloor=6} poles.
+ * At 60 Hz, the same speed gives @math{2\left\lfloor(7200/800)/2\right\rfloor=8} poles.
  *
  * @heading{Inputs, Limits, and Interpretation}
- * - Motor speed is measured in revolutions per minute and must be positive. Zero or negative speeds
- *   are outside the calculation contract.
+ * - Nameplate speed must be positive and expressed in rpm. The caller must check this before
+ *   using the calculator. The Suite does not reject zero or negative speeds.
  * - Line frequency is selected from the existing `Motor::LineFrequency` values for 50 Hz and 60 Hz.
  * - The result is a discrete pole count, not motor speed or slip.
  * - The calculator is intended to classify conventional AC motor speeds for the coefficient-based
@@ -135,7 +121,7 @@
  *   arbitrary-frequency variable-frequency-drive pole estimator.
  *
  * @heading{Public Calculation Interface}
- * The C++ API is a namespace function:
+ * The following C++ call returns four poles.
  * @code{.cpp}
  * const int pole_count = poles::calculate(1780.0, Motor::LineFrequency::FREQ60);
  * @endcode

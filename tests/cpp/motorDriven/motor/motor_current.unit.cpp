@@ -19,6 +19,15 @@ TEST_CASE("Motor current retains original supplied-FLA goldens", "[motor_current
           Approx(426.5420335857));
 }
 
+TEST_CASE("Both premium current paths use the six-pole curve at eight poles", "[motor_current]") {
+    const motor_current::Input input = {100, 880, Motor::LineFrequency::FREQ60,
+                                        Motor::EfficiencyClass::PREMIUM, 0, 0.25, 460};
+    const auto result = motor_current::calculate(input, 113.8);
+    CHECK(result.estimated_fla == Approx(118.4520959249));
+    CHECK(result.current == Approx(47.4701163914));
+    CHECK(motor_current::calculateOptimal(input) == Approx(49.4106746955));
+}
+
 TEST_CASE("Motor current preserves both legacy paths and interpolation boundaries", "[motor_current]") {
     struct Golden {
         motor_current::Input input;
@@ -78,7 +87,7 @@ TEST_CASE("Motor current preserves both legacy paths and interpolation boundarie
         {{50, 1500, Motor::LineFrequency::FREQ50, Motor::EfficiencyClass::STANDARD, 0, 0.83, 400},
          70, 58.89825153021016, 50.80518976466062, 69.43869588315538},
         {{200, 1780, Motor::LineFrequency::FREQ50, Motor::EfficiencyClass::ENERGY_EFFICIENT, 0, 0.83, 2300},
-         250, 209.68742444056252, 189.39019528960176, 45.160122452478994},
+         250, 209.1017803999994, 183.99403034606675, 43.996284965650339},
         {{200, 1780, Motor::LineFrequency::FREQ60, Motor::EfficiencyClass::SPECIFIED, 0.95, 0.83, 230},
          450, 377.4373639930088, 189.39019528960176, 454.5766800452733},
         {{200, 1780, Motor::LineFrequency::FREQ60, Motor::EfficiencyClass::SPECIFIED, 0.8, 0.83, 230},

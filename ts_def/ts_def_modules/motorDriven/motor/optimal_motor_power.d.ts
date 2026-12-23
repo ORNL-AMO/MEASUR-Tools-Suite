@@ -9,7 +9,7 @@ export interface OptimalMotorPowerInput {
     motorRpm: number;
     /** Nominal electrical line-frequency selection. */
     lineFrequency: LineFrequency;
-    /** Efficiency model; PREMIUM current model supports only 2/4/6 poles. */
+    /** Efficiency model. PREMIUM uses the six-pole current model above six poles. */
     efficiencyClass: MotorEfficiencyClass;
     /** Efficiency, dimensionless fraction; used for SPECIFIED only. */
     specifiedEfficiency: number;
