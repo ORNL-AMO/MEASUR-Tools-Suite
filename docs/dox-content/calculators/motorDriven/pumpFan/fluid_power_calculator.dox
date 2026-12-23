@@ -115,7 +115,8 @@
  * or validate pressure measurement conventions. The fan equation is not a general compressor model.
  *
  * The calculator does not reject out-of-range inputs. Callers must convert units and check
- * the following conditions before using the result.
+ * that all inputs and the effective fan pressure rise are finite. The following limits apply
+ * to pumps and fans consuming power.
  *
  * - For both pumps and fans, flow must be zero or greater.
  * - For pumps, head must be zero or greater and specific gravity must be positive.
