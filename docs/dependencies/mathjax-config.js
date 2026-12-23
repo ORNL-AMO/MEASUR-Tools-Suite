@@ -103,6 +103,7 @@ window.MathJax = {
                 \DeclareSIUnit{\squareMeter}{m^2}
                 \DeclareSIUnit{\inchWaterColumn}{in\,WC}
                 \DeclareSIUnit{\kilowatt}{kW}
+                \DeclareSIUnit{\voltAmpere}{VA}
                 \DeclareSIUnit{\atm}{atm}
                 \DeclareSIUnit{\lbmol}{lbmol}
                 \DeclareSIUnit{\year}{yr}
