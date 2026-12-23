@@ -174,7 +174,7 @@
  * fluid power by shaft input.
  *
  * @heading{Worked Examples}
- * Both examples use a 100 hp, 1780 rpm, 60 Hz ENERGY_EFFICIENT motor, 460 V nameplate voltage and
+ * All examples use a 100 hp, 1780 rpm, 60 Hz ENERGY_EFFICIENT motor, 460 V nameplate voltage and
  * supplied FLA of 120 A. Specified efficiency is 0.93 but is ignored for this class. The independent
  * estimated FLA is about 113.83 A. Results below are rounded for display; extra digits in
  * interpolation endpoints keep the small differences between them visible.
@@ -222,8 +222,9 @@
  *
  * The calculator can return nonphysical or nonfinite results for inconsistent inputs.
  * When the measurement falls outside the adjusted pair, check the estimated efficiency and
- * power factor before using the result. Extrapolation near no load can be particularly sensitive
- * to voltage differences.
+ * power factor before using the result. When operating and nameplate voltages differ, a small
+ * change in current near the no-load thresholds can cause a sharp change in estimated shaft
+ * power. Efficiency above one indicates an unreliable estimate.
  *
  * The 150% search limit is not an overload rating. Do not use these estimates for motor
  * protection, certification, transient performance or plant-wide power-factor assessment.
