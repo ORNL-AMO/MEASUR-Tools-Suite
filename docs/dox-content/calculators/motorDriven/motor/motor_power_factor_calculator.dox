@@ -106,20 +106,20 @@
  * @symrow{0.8; Ratio of zero-load loss to quarter-load loss; \unitless}
  * @endsymtable
  *
- * The near-zero calculation uses a fixed 460 V reference for apparent power.
- * @formula{motor-pf-near-zero; PF_0=\frac{P_{loss,0}}{V_0\sqrt{3}I_L/1000},\qquad V_0=460\,\mathrm{V}}
+ * Divide the modeled loss by the apparent power at the supplied voltage and current.
+ * @formula{motor-pf-near-zero; PF_0=\frac{P_{loss,0}}{V_{LL}\sqrt{3}I_L/1000}}
  * @symtable
  * @symrow{PF_0; Power factor returned for abs(load fraction) below 0.001; \unitless}
  * @symrow{P_{loss,0}; Modeled real input at zero load; \kilo\watt}
- * @symrow{V_0; Reference line-to-line voltage; \volt}
+ * @symrow{V_{LL}; Supplied RMS line-to-line voltage; \volt}
  * @symrow{I_L; Supplied RMS line current; \ampere}
  * @symrow{\sqrt{3}; Balanced three-phase factor; \unitless}
  * @symrow{1000; Volt-amperes per kilovolt-ampere; \voltAmpere\per\kilo\voltAmpere}
  * @endsymtable
  *
- * This calculation ignores the supplied operating efficiency and voltage. At voltages other
- * than 460 V, using the returned power factor with the actual voltage to calculate electrical
- * input can give a different value from the modeled loss.
+ * The near-zero calculation ignores the supplied operating efficiency. At a fixed current,
+ * halving the line voltage halves the apparent power and doubles the power factor for the
+ * same modeled loss.
  *
  * @heading{Worked Examples}
  * A 100 hp motor at load fraction 0.75 has shaft output 55.95 kW. With efficiency 0.90 its inferred real
@@ -149,15 +149,15 @@
  * @symtable
  * @symrow{PF_{0,example}; Near-zero example result, approximately 5.32 percent; \unitless}
  * @symrow{1.271; Modeled zero-load electrical loss; \kilo\watt}
- * @symrow{460; Fixed reference voltage; \volt}
+ * @symrow{460; Supplied line-to-line voltage; \volt}
  * @symrow{\sqrt{3}; Three-phase factor; \unitless}
  * @symrow{30; Supplied line current; \ampere}
  * @symrow{1000; Volt-amperes per kilovolt-ampere; \voltAmpere\per\kilo\voltAmpere}
  * @endsymtable
  *
- * At 230 V and the same 30 A, the power factor remains about 0.05316. Using this power factor
- * with 230 V gives about 0.635 kW, half the modeled loss. Use caution when interpreting
- * near-zero power factors at voltages other than 460 V.
+ * At 230 V and the same 30 A, apparent power falls to 11.95 kVA and the power factor
+ * rises to about 0.10632. Multiplying apparent power by power factor gives the same
+ * modeled electrical input of 1.271 kW at both voltages.
  *
  * @heading{Assumptions, Boundaries and Inappropriate Uses}
  * - Use consistent three-phase RMS line quantities and operating load/efficiency. This model does not

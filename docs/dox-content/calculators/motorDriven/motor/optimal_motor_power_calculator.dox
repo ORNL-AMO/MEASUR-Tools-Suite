@@ -62,10 +62,9 @@
  * @symrow{j; Trial-point index; \unitless}
  * @endsymtable
  *
- * Obtain efficiency from @ref motor_efficiency_calculator, then power factor from
- * @ref motor_power_factor_calculator using that adjusted current and the operating voltage.
- * The no-load power-factor branch retains its own 460 V reference. These dependencies are evaluated
- * in that order; the trial current has not yet received the final reference/nameplate scaling.
+ * Use @ref motor_efficiency_calculator and @ref motor_power_factor_calculator to estimate
+ * electrical input and shaft output. At zero load, the motor draws power to cover losses
+ * even though shaft output is zero.
  * @formula{optimal-motor-trial-power;
  *   P_{e,j}=\frac{\sqrt{3}V_f I_j PF_j}{1000},\qquad P_{s,j}=P_{e,j}\eta_j
  * }
