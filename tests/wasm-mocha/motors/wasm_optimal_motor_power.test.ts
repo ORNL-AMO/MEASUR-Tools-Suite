@@ -40,6 +40,7 @@ describe('OptimalMotorPower stateless WASM API', function () {
 
     it('preserves all five captured results, including boundaries and nonfinite arithmetic', function () {
         // Captured from unchanged OptimalMotorPower.cpp at 80c6475 with freshly rebuilt native dependencies.
+        // Specified/Standard rows reflect the corrected full-load anchor (issue #208).
         const goldens: { label: string; input: OptimalMotorPowerInput; expected: number[] }[] = [
             { label: 'model-0', input: { motorRatedPower: 100, motorRpm: 1780,
                 lineFrequency: moduleInstance.LineFrequency.FREQ60, efficiencyClass: moduleInstance.MotorEfficiencyClass.STANDARD,
@@ -112,7 +113,7 @@ describe('OptimalMotorPower stateless WASM API', function () {
             { label: 'model-17', input: { motorRatedPower: 100, motorRpm: 1780,
                 lineFrequency: moduleInstance.LineFrequency.FREQ60, efficiencyClass: moduleInstance.MotorEfficiencyClass.SPECIFIED,
                 specifiedEfficiency: 0.93000000000000005, ratedVoltage: 460, fieldVoltage: 480, optimalMotorShaftPower: 100,
-            }, expected: [81.025306831760062, 0.92069999999998142, 111.49465079069711, 0.87410738203459915, 0.99999999999999967] },
+            }, expected: [80.215053763442995, 0.92999999999997518, 111.49465079069711, 0.86536630821425908, 0.99999999999999967] },
             { label: 'model-18', input: { motorRatedPower: 100, motorRpm: 1780,
                 lineFrequency: moduleInstance.LineFrequency.FREQ60, efficiencyClass: moduleInstance.MotorEfficiencyClass.SPECIFIED,
                 specifiedEfficiency: 0.93000000000000005, ratedVoltage: 460, fieldVoltage: 480, optimalMotorShaftPower: 125,
@@ -120,7 +121,7 @@ describe('OptimalMotorPower stateless WASM API', function () {
             { label: 'model-19', input: { motorRatedPower: 100, motorRpm: 1780,
                 lineFrequency: moduleInstance.LineFrequency.FREQ60, efficiencyClass: moduleInstance.MotorEfficiencyClass.SPECIFIED,
                 specifiedEfficiency: 0.93000000000000005, ratedVoltage: 460, fieldVoltage: 480, optimalMotorShaftPower: 200,
-            }, expected: [157.58421240938009, 0.95250358806650381, 213.79487650396422, 0.88657105335363917, 1.9999999999999933] },
+            }, expected: [172.45001429660709, 0.85094758806664228, 213.79487650396422, 0.9702062693222806, 1.9999999999999933] },
             { label: 'model-20', input: { motorRatedPower: 100, motorRpm: 1480,
                 lineFrequency: moduleInstance.LineFrequency.FREQ50, efficiencyClass: moduleInstance.MotorEfficiencyClass.STANDARD,
                 specifiedEfficiency: 0.93000000000000005, ratedVoltage: 460, fieldVoltage: 440, optimalMotorShaftPower: 5,
@@ -192,7 +193,7 @@ describe('OptimalMotorPower stateless WASM API', function () {
             { label: 'model-37', input: { motorRatedPower: 100, motorRpm: 1480,
                 lineFrequency: moduleInstance.LineFrequency.FREQ50, efficiencyClass: moduleInstance.MotorEfficiencyClass.SPECIFIED,
                 specifiedEfficiency: 0.93000000000000005, ratedVoltage: 460, fieldVoltage: 480, optimalMotorShaftPower: 100,
-            }, expected: [81.025306831760062, 0.92069999999998142, 111.49465079069711, 0.87410738203459915, 0.99999999999999967] },
+            }, expected: [80.215053763442995, 0.92999999999997518, 111.49465079069711, 0.86536630821425908, 0.99999999999999967] },
             { label: 'model-38', input: { motorRatedPower: 100, motorRpm: 1480,
                 lineFrequency: moduleInstance.LineFrequency.FREQ50, efficiencyClass: moduleInstance.MotorEfficiencyClass.SPECIFIED,
                 specifiedEfficiency: 0.93000000000000005, ratedVoltage: 460, fieldVoltage: 480, optimalMotorShaftPower: 125,
@@ -200,7 +201,7 @@ describe('OptimalMotorPower stateless WASM API', function () {
             { label: 'model-39', input: { motorRatedPower: 100, motorRpm: 1480,
                 lineFrequency: moduleInstance.LineFrequency.FREQ50, efficiencyClass: moduleInstance.MotorEfficiencyClass.SPECIFIED,
                 specifiedEfficiency: 0.93000000000000005, ratedVoltage: 460, fieldVoltage: 480, optimalMotorShaftPower: 200,
-            }, expected: [157.58421240938009, 0.95250358806650381, 213.79487650396422, 0.88657105335363917, 1.9999999999999933] },
+            }, expected: [172.45001429660709, 0.85094758806664228, 213.79487650396422, 0.9702062693222806, 1.9999999999999933] },
             { label: 'example-40', input: { motorRatedPower: 100, motorRpm: 1780,
                 lineFrequency: moduleInstance.LineFrequency.FREQ60, efficiencyClass: moduleInstance.MotorEfficiencyClass.ENERGY_EFFICIENT,
                 specifiedEfficiency: 0.93000000000000005, ratedVoltage: 460, fieldVoltage: 460, optimalMotorShaftPower: 75,

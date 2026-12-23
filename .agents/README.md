@@ -21,7 +21,7 @@ Work through the personas in this order:
 4. [`algorithm-docs-author`](personas/algorithm-docs-author.md)
 5. [`verification-reviewer`](personas/verification-reviewer.md)
 
-Each persona must read the current handoff, perform its phase, and update the handoff before the next persona starts. Use [`templates/refactor-handoff.md`](templates/refactor-handoff.md) for the handoff.
+Each persona must read the shared task context, perform its phase, and update that context before the next persona starts. In these persona instructions, a "handoff" means shared task context in the PR description, linked issue, or ignored local notes; it does not require a tracked document. The [`handoff template`](templates/refactor-handoff.md) is optional.
 
 ## Defaults
 
@@ -34,9 +34,9 @@ Each persona must read the current handoff, perform its phase, and update the ha
 
 ## Handoff Rules
 
-The handoff is the shared state for the workflow. It should be short, concrete, and updated after each persona phase. Create one handoff per coordinated refactor, use a lowercase hyphenated filename, and include its lifecycle state and last-updated date.
+Keep shared context short, concrete, and current. Put scope, implementation decisions, compatibility, validation, and delivery status in the PR description and linked issues. Use ignored local notes when work needs additional context between phases. Do not add a tracked handoff for routine PR preparation; follow [AGENTS.md](../AGENTS.md#agent-operating-principles) for the limited cases that warrant one.
 
-Every handoff must include:
+Shared context for a coordinated refactor should cover:
 
 - Target module and related files across C++, WebAssembly, TypeScript, tests, and docs.
 - Current public API and proposed namespace API.
@@ -46,10 +46,10 @@ Every handoff must include:
 - Validation commands run and remaining validation needed.
 - Open questions or blockers.
 
-Keep investigation history and long review matrices in linked GitHub issues or a clearly labeled appendix. When the work is finished, mark the handoff `completed` or `archived`, record unresolved validation accurately, and retain the file only when it provides durable migration or formula provenance.
+Keep investigation history and long review matrices in linked GitHub issues or ignored local reports. Record unresolved validation accurately in the PR description. If a tracked handoff is warranted, keep its lifecycle accurate and avoid duplicating the PR description.
 
 Record post-push CI and exact package-publication evidence in the linked PR description or CI comments.
-Link that evidence location from the handoff before pushing. Do not push follow-up commits whose only purpose
+Do not push follow-up commits whose only purpose
 is to record a beta version or its CI result: each push can publish another beta and restart the evidence cycle.
 
 ## Pre-PR Internal Review Gate
@@ -67,8 +67,8 @@ Complete an internal review after implementation and validation but before openi
 4. Present findings and resolve or explicitly disposition them; no P0, P1, or P2 finding may remain unresolved when the
    PR opens. Rerun affected checks and both stages after changes, including a moved target.
 5. Save complete reports and exact base/head/merge-base metadata in ignored local records, then append both stages to
-   the authorized PR description. Keep durable implementation decisions in the handoff before the final candidate is
-   committed; do not change a tracked handoff solely to stamp the commit being reviewed or its execution status.
+   the authorized PR description. Record implementation decisions there or in the linked issue; do not add tracked
+   files solely to record a reviewed commit or its execution status.
 6. Verify live target freshness, both records, readiness, and publication authorization before opening/updating the PR.
 
 This gate improves PR readiness but does not approve the change. Required human review and repository branch

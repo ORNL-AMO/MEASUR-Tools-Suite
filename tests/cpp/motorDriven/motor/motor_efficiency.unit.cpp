@@ -100,9 +100,9 @@ TEST_CASE("Calculate Motor Efficiencies", "[MotorEfficiency]") {
     CHECK(MotorEfficiencyHarness(Motor::LineFrequency::FREQ60, 1600, Motor::EfficiencyClass::SPECIFIED, 150)
               .calculate(0.15, .35) == Approx(0.2448123855));
     CHECK(MotorEfficiencyHarness(Motor::LineFrequency::FREQ60, 1600, Motor::EfficiencyClass::SPECIFIED, 150)
-              .calculate(0.35, .55) == Approx(0.53252116));
+              .calculate(0.35, .55) == Approx(0.53378836002727059));
     CHECK(MotorEfficiencyHarness(Motor::LineFrequency::FREQ60, 1600, Motor::EfficiencyClass::SPECIFIED, 150)
-              .calculate(0.55, .85) == Approx(0.8441439051));
+              .calculate(0.55, .85) == Approx(0.84338230514298007));
     CHECK(MotorEfficiencyHarness(Motor::LineFrequency::FREQ60, 1600, Motor::EfficiencyClass::SPECIFIED, 150)
               .calculate(0.75, .95) == Approx(0.95082302895));
     CHECK(
@@ -234,6 +234,19 @@ TEST_CASE("Motor efficiency stateless contract", "[motor_efficiency]") {
     CHECK_THROWS_AS(motor_efficiency::calculate(
                         {Motor::LineFrequency::FREQ60, 1785, Motor::EfficiencyClass::SPECIFIED, 200, 1.0}),
                     std::runtime_error);
+}
+
+TEST_CASE("Specified motor efficiency scales either baseline at full load", "[motor_efficiency]") {
+    for (const auto baseline : {Motor::EfficiencyClass::STANDARD, Motor::EfficiencyClass::ENERGY_EFFICIENT}) {
+        motor_efficiency::Input input {Motor::LineFrequency::FREQ60, 1785, baseline, 200, 1.0};
+        const double specified = motor_efficiency::calculate(input).efficiency;
+        input.efficiency_class = Motor::EfficiencyClass::SPECIFIED;
+        input.specified_efficiency = specified;
+
+        CHECK(motor_efficiency::calculate(input).efficiency == Approx(specified));
+        input.load_factor = 1.25;
+        CHECK(motor_efficiency::calculate(input).efficiency == Approx(0.99 * specified));
+    }
 }
 
 TEST_CASE("Motor efficiency pole selection", "[motor_efficiency][poles]") {

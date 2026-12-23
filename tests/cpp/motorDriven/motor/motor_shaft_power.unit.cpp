@@ -36,7 +36,7 @@ motor_shaft_power::Input input() {
 
 } // namespace
 
-TEST_CASE("Motor shaft power preserves captured legacy operating points", "[motor_shaft_power]") {
+TEST_CASE("Motor shaft power matches captured operating points", "[motor_shaft_power]") {
     struct Golden {
         const char* label;
         motor_shaft_power::Input input;
@@ -45,6 +45,7 @@ TEST_CASE("Motor shaft power preserves captured legacy operating points", "[moto
     // Captured before refactoring from unchanged MotorShaftPower.cpp and freshly built dependencies at ba430c6.
     // Threshold rows use the exact model value and its immediately adjacent representable doubles.
     // Nonfinite and extrapolated outputs deliberately describe legacy behavior, not valid operating points.
+    // Specified/Standard-baseline rows updated for issue #208: the 100% anchor equals specified efficiency.
     const Golden goldens[] = {
         {"model-0-0-0", {100, 60, 1780, Motor::LineFrequency::FREQ60, Motor::EfficiencyClass::STANDARD, 0.93000000000000005, 460, 120, 480, Motor::LoadEstimationMethod::POWER, 90},
          {74.644607922920201, 89.863398811275957, 0.8030943031685952, 0.92808129184164112, 60, 116.56258946300228, 0.74644642141526696}},
@@ -59,9 +60,9 @@ TEST_CASE("Motor shaft power preserves captured legacy operating points", "[moto
         {"model-0-2-1", {100, 60, 1780, Motor::LineFrequency::FREQ60, Motor::EfficiencyClass::PREMIUM, 0.93000000000000005, 460, 120, 440, Motor::LoadEstimationMethod::CURRENT, 90},
          {71.338860763353495, 90, 0.80981175160887242, 0.95813147926442011, 55.544349894775415, 113.15677524898257, 0.71338955600981968}},
         {"model-0-3-0", {100, 60, 1780, Motor::LineFrequency::FREQ60, Motor::EfficiencyClass::SPECIFIED, 0.93000000000000005, 460, 120, 480, Motor::LoadEstimationMethod::POWER, 90},
-         {74.699243269373611, 89.915432895686962, 0.80262955228640176, 0.92876059131587863, 60, 116.48727331091592, 0.74699220976001868}},
+         {74.693421009847171, 89.909888441084078, 0.80267904787796285, 0.92868820122243312, 60, 116.48727331091592, 0.74693452763375634}},
         {"model-0-3-1", {100, 60, 1780, Motor::LineFrequency::FREQ60, Motor::EfficiencyClass::SPECIFIED, 0.93000000000000005, 460, 120, 440, Motor::LoadEstimationMethod::CURRENT, 90},
-         {71.338914372092688, 90, 0.83524808873403389, 0.92895359477917383, 57.289008213840923, 116.48727331091592, 0.71338955600985521}},
+         {71.339144770383697, 90, 0.83595489413322399, 0.92817115600233169, 57.337487439194391, 116.48727331091592, 0.71338955600985521}},
         {"model-1-0-0", {100, 60, 1480, Motor::LineFrequency::FREQ50, Motor::EfficiencyClass::STANDARD, 0.93000000000000005, 460, 120, 480, Motor::LoadEstimationMethod::POWER, 90},
          {74.644607922920201, 89.863398811275957, 0.8030943031685952, 0.92808129184164112, 60, 116.56258946300228, 0.74644642141526696}},
         {"model-1-0-1", {100, 60, 1480, Motor::LineFrequency::FREQ50, Motor::EfficiencyClass::STANDARD, 0.93000000000000005, 460, 120, 440, Motor::LoadEstimationMethod::CURRENT, 90},
@@ -75,9 +76,9 @@ TEST_CASE("Motor shaft power preserves captured legacy operating points", "[moto
         {"model-1-2-1", {100, 60, 1480, Motor::LineFrequency::FREQ50, Motor::EfficiencyClass::PREMIUM, 0.93000000000000005, 460, 120, 440, Motor::LoadEstimationMethod::CURRENT, 90},
          {71.338860763353495, 90, 0.80981175160887242, 0.95813147926442011, 55.544349894775415, 113.15677524898257, 0.71338955600981968}},
         {"model-1-3-0", {100, 60, 1480, Motor::LineFrequency::FREQ50, Motor::EfficiencyClass::SPECIFIED, 0.93000000000000005, 460, 120, 480, Motor::LoadEstimationMethod::POWER, 90},
-         {74.699243269373611, 89.915432895686962, 0.80262955228640176, 0.92876059131587863, 60, 116.48727331091592, 0.74699220976001868}},
+         {74.693421009847171, 89.909888441084078, 0.80267904787796285, 0.92868820122243312, 60, 116.48727331091592, 0.74693452763375634}},
         {"model-1-3-1", {100, 60, 1480, Motor::LineFrequency::FREQ50, Motor::EfficiencyClass::SPECIFIED, 0.93000000000000005, 460, 120, 440, Motor::LoadEstimationMethod::CURRENT, 90},
-         {71.338914372092688, 90, 0.83524808873403389, 0.92895359477917383, 57.289008213840923, 116.48727331091592, 0.71338955600985521}},
+         {71.339144770383697, 90, 0.83595489413322399, 0.92817115600233169, 57.337487439194391, 116.48727331091592, 0.71338955600985521}},
         {"equal-voltage-0", {100, 60, 1780, Motor::LineFrequency::FREQ60, Motor::EfficiencyClass::ENERGY_EFFICIENT, 0.93000000000000005, 460, 120, 460, Motor::LoadEstimationMethod::POWER, 90},
          {76.493234440657758, 93.791604894800983, 0.80291361828477603, 0.95106588154551153, 60, 113.83426223054738, 0.76493238593601842}},
         {"zero-measurement-0", {100, 0, 1780, Motor::LineFrequency::FREQ60, Motor::EfficiencyClass::ENERGY_EFFICIENT, 0.93000000000000005, 460, 120, 460, Motor::LoadEstimationMethod::POWER, 0},

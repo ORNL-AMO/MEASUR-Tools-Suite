@@ -41,9 +41,10 @@ describe('MotorShaftPower stateless WASM API', function () {
         assert.notProperty(result, 'delete');
     });
 
-    it('preserves all seven captured legacy results, including boundary and degenerate inputs', function () {
+    it('preserves all seven captured results, including boundary and degenerate inputs', function () {
         // Captured from unchanged native MotorShaftPower.cpp with freshly built dependencies at ba430c6.
         // Threshold measurements include the exact model double and its immediate neighbors.
+        // Specified/Standard rows reflect the corrected full-load anchor (issue #208).
         const goldens: { label: string; input: MotorShaftPowerInput; expected: number[] }[] = [
             { label: 'model-0-0-0', input: {
                 motorRatedPower: 100, motorMeasuredPower: 60, motorRpm: 1780,
@@ -86,13 +87,13 @@ describe('MotorShaftPower stateless WASM API', function () {
                 lineFrequency: moduleInstance.LineFrequency.FREQ60, efficiencyClass: moduleInstance.MotorEfficiencyClass.SPECIFIED, specifiedEfficiency: 0.93000000000000005,
                 ratedVoltage: 460, fullLoadAmps: 120, fieldVoltage: 480,
                 loadEstimationMethod: moduleInstance.LoadEstimationMethod.POWER, fieldCurrent: 90,
-            }, expected: [74.699243269373611, 89.915432895686962, 0.80262955228640176, 0.92876059131587863, 60, 116.48727331091592, 0.74699220976001868] },
+            }, expected: [74.693421009847171, 89.909888441084078, 0.80267904787796285, 0.92868820122243312, 60, 116.48727331091592, 0.74693452763375634] },
             { label: 'model-0-3-1', input: {
                 motorRatedPower: 100, motorMeasuredPower: 60, motorRpm: 1780,
                 lineFrequency: moduleInstance.LineFrequency.FREQ60, efficiencyClass: moduleInstance.MotorEfficiencyClass.SPECIFIED, specifiedEfficiency: 0.93000000000000005,
                 ratedVoltage: 460, fullLoadAmps: 120, fieldVoltage: 440,
                 loadEstimationMethod: moduleInstance.LoadEstimationMethod.CURRENT, fieldCurrent: 90,
-            }, expected: [71.338914372092688, 90, 0.83524808873403389, 0.92895359477917383, 57.289008213840923, 116.48727331091592, 0.71338955600985521] },
+            }, expected: [71.339144770383697, 90, 0.83595489413322399, 0.92817115600233169, 57.337487439194391, 116.48727331091592, 0.71338955600985521] },
             { label: 'model-1-0-0', input: {
                 motorRatedPower: 100, motorMeasuredPower: 60, motorRpm: 1480,
                 lineFrequency: moduleInstance.LineFrequency.FREQ50, efficiencyClass: moduleInstance.MotorEfficiencyClass.STANDARD, specifiedEfficiency: 0.93000000000000005,
@@ -134,13 +135,13 @@ describe('MotorShaftPower stateless WASM API', function () {
                 lineFrequency: moduleInstance.LineFrequency.FREQ50, efficiencyClass: moduleInstance.MotorEfficiencyClass.SPECIFIED, specifiedEfficiency: 0.93000000000000005,
                 ratedVoltage: 460, fullLoadAmps: 120, fieldVoltage: 480,
                 loadEstimationMethod: moduleInstance.LoadEstimationMethod.POWER, fieldCurrent: 90,
-            }, expected: [74.699243269373611, 89.915432895686962, 0.80262955228640176, 0.92876059131587863, 60, 116.48727331091592, 0.74699220976001868] },
+            }, expected: [74.693421009847171, 89.909888441084078, 0.80267904787796285, 0.92868820122243312, 60, 116.48727331091592, 0.74693452763375634] },
             { label: 'model-1-3-1', input: {
                 motorRatedPower: 100, motorMeasuredPower: 60, motorRpm: 1480,
                 lineFrequency: moduleInstance.LineFrequency.FREQ50, efficiencyClass: moduleInstance.MotorEfficiencyClass.SPECIFIED, specifiedEfficiency: 0.93000000000000005,
                 ratedVoltage: 460, fullLoadAmps: 120, fieldVoltage: 440,
                 loadEstimationMethod: moduleInstance.LoadEstimationMethod.CURRENT, fieldCurrent: 90,
-            }, expected: [71.338914372092688, 90, 0.83524808873403389, 0.92895359477917383, 57.289008213840923, 116.48727331091592, 0.71338955600985521] },
+            }, expected: [71.339144770383697, 90, 0.83595489413322399, 0.92817115600233169, 57.337487439194391, 116.48727331091592, 0.71338955600985521] },
             { label: 'equal-voltage-0', input: {
                 motorRatedPower: 100, motorMeasuredPower: 60, motorRpm: 1780,
                 lineFrequency: moduleInstance.LineFrequency.FREQ60, efficiencyClass: moduleInstance.MotorEfficiencyClass.ENERGY_EFFICIENT, specifiedEfficiency: 0.93000000000000005,

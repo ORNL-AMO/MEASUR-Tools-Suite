@@ -5,7 +5,7 @@ description: Coordinate a MEASUR-Tools-Suite change with AMO-Tools-Desktop throu
 
 # Coordinate A Suite Change With Desktop
 
-Use [the Suite-to-Desktop workflow](../../../docs/development/suite-desktop-change-workflow.md) as the coordination contract. The Desktop issue is the authoritative product record; the Suite handoff contains implementation evidence and durable links.
+Use [the Suite-to-Desktop workflow](../../../docs/development/suite-desktop-change-workflow.md) as the coordination contract. The Desktop issue is the authoritative product record; the Suite PR description contains implementation decisions, evidence, and durable links. A separate tracked handoff is not required.
 
 ## Establish Context
 

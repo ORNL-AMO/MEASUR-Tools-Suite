@@ -19,7 +19,7 @@ optimal_motor_power::Input input() {
 
 } // namespace
 
-TEST_CASE("Optimal motor power preserves captured legacy operating points", "[optimal_motor_power]") {
+TEST_CASE("Optimal motor power matches captured operating points", "[optimal_motor_power]") {
     struct Golden {
         const char* label;
         optimal_motor_power::Input input;
@@ -27,6 +27,7 @@ TEST_CASE("Optimal motor power preserves captured legacy operating points", "[op
     };
     // Captured from unchanged OptimalMotorPower.cpp at 80c6475 with freshly rebuilt native dependencies.
     // Threshold targets include exact model doubles and their immediate floating-point neighbors.
+    // Specified/Standard-baseline rows updated for issue #208: the 100% anchor equals specified efficiency.
     const Golden goldens[] = {
         {"model-0", {100, 1780, Motor::LineFrequency::FREQ60, Motor::EfficiencyClass::STANDARD,
             0.93000000000000005, 460, 440, 5}, {6.0059541909542782, 0.6210503579294443, 33.733173985266198, 0.23362079919004058, 0.049999999999999996}},
@@ -63,11 +64,11 @@ TEST_CASE("Optimal motor power preserves captured legacy operating points", "[op
         {"model-16", {100, 1780, Motor::LineFrequency::FREQ60, Motor::EfficiencyClass::SPECIFIED,
             0.93000000000000005, 460, 480, 75}, {60.243479977110312, 0.92873120910774687, 87.617752459667273, 0.82702012447276174, 0.75000000000000011}},
         {"model-17", {100, 1780, Motor::LineFrequency::FREQ60, Motor::EfficiencyClass::SPECIFIED,
-            0.93000000000000005, 460, 480, 100}, {81.025306831760062, 0.92069999999998142, 111.49465079069711, 0.87410738203459915, 0.99999999999999967}},
+            0.93000000000000005, 460, 480, 100}, {80.215053763442995, 0.92999999999997518, 111.49465079069711, 0.86536630821425908, 0.99999999999999967}},
         {"model-18", {100, 1780, Motor::LineFrequency::FREQ60, Motor::EfficiencyClass::SPECIFIED,
             0.93000000000000005, 460, 480, 125}, {101.28163353969761, 0.92070000000000429, 136.30981249963665, 0.89372048429909923, 1.2500000000000002}},
         {"model-19", {100, 1780, Motor::LineFrequency::FREQ60, Motor::EfficiencyClass::SPECIFIED,
-            0.93000000000000005, 460, 480, 200}, {157.58421240938009, 0.95250358806650381, 213.79487650396422, 0.88657105335363917, 1.9999999999999933}},
+            0.93000000000000005, 460, 480, 200}, {172.45001429660709, 0.85094758806664228, 213.79487650396422, 0.9702062693222806, 1.9999999999999933}},
         {"model-20", {100, 1480, Motor::LineFrequency::FREQ50, Motor::EfficiencyClass::STANDARD,
             0.93000000000000005, 460, 440, 5}, {6.0059541909542782, 0.6210503579294443, 33.733173985266198, 0.23362079919004058, 0.049999999999999996}},
         {"model-21", {100, 1480, Motor::LineFrequency::FREQ50, Motor::EfficiencyClass::STANDARD,
@@ -103,11 +104,11 @@ TEST_CASE("Optimal motor power preserves captured legacy operating points", "[op
         {"model-36", {100, 1480, Motor::LineFrequency::FREQ50, Motor::EfficiencyClass::SPECIFIED,
             0.93000000000000005, 460, 480, 75}, {60.243479977110312, 0.92873120910774687, 87.617752459667273, 0.82702012447276174, 0.75000000000000011}},
         {"model-37", {100, 1480, Motor::LineFrequency::FREQ50, Motor::EfficiencyClass::SPECIFIED,
-            0.93000000000000005, 460, 480, 100}, {81.025306831760062, 0.92069999999998142, 111.49465079069711, 0.87410738203459915, 0.99999999999999967}},
+            0.93000000000000005, 460, 480, 100}, {80.215053763442995, 0.92999999999997518, 111.49465079069711, 0.86536630821425908, 0.99999999999999967}},
         {"model-38", {100, 1480, Motor::LineFrequency::FREQ50, Motor::EfficiencyClass::SPECIFIED,
             0.93000000000000005, 460, 480, 125}, {101.28163353969761, 0.92070000000000429, 136.30981249963665, 0.89372048429909923, 1.2500000000000002}},
         {"model-39", {100, 1480, Motor::LineFrequency::FREQ50, Motor::EfficiencyClass::SPECIFIED,
-            0.93000000000000005, 460, 480, 200}, {157.58421240938009, 0.95250358806650381, 213.79487650396422, 0.88657105335363917, 1.9999999999999933}},
+            0.93000000000000005, 460, 480, 200}, {172.45001429660709, 0.85094758806664228, 213.79487650396422, 0.9702062693222806, 1.9999999999999933}},
         {"example-40", {100, 1780, Motor::LineFrequency::FREQ60, Motor::EfficiencyClass::ENERGY_EFFICIENT,
             0.93000000000000005, 460, 460, 75}, {58.830708511102877, 0.95103393135985748, 87.468410987079082, 0.84417868597153456, 0.75000000000000011}},
         {"small-two-pole-41", {5, 3550, Motor::LineFrequency::FREQ60, Motor::EfficiencyClass::PREMIUM,

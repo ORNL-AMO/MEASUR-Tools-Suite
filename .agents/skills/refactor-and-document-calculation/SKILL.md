@@ -13,7 +13,7 @@ Preserve calculation behavior and public compatibility unless the user explicitl
 2. Read [the persona workflow](../../README.md) and all five persona files it lists before executing a full cross-layer refactor.
 3. Inspect the target across `include/`, `src/`, `bindings-wasm/`, `ts_def/`, `tests/cpp/`, `tests/wasm-mocha/`, legacy `tests/wasm/`, and `docs/dox-content/`.
 4. Use the exact canonical example in `AGENTS.md` that matches the binding pattern. Do not infer a pattern from an entire domain directory.
-5. Create or update one handoff from [the handoff template](../../templates/refactor-handoff.md). Record lifecycle, GitHub links, compatibility, runtime API contract, formulas, units, package coordination, and validation.
+5. Record shared context in the PR description, linked issue, or ignored local notes: GitHub links, compatibility, runtime API contract, formulas, units, package coordination, and validation. The [handoff template](../../templates/refactor-handoff.md) is optional; do not add a tracked handoff by default. References to "handoff" below mean this shared context.
 
 If the public WASM surface, behavior, default data, declarations, or packaging affects AMO-Tools-Desktop, also use `coordinate-suite-desktop-change` and link the Desktop issue.
 
@@ -44,9 +44,9 @@ Before finishing:
 
 - Before opening a pull request, complete both stages of the pre-PR internal review gate in [the persona workflow](../../README.md)
   using `.github/skills/measur-code-review/`. Keep exact commits, execution statuses, findings/dispositions, and readiness
-  in local reports and the PR description. Record durable implementation decisions and fixes in the handoff before the
-  final candidate is committed; do not create evidence-only handoff commits.
-- Mark the handoff lifecycle accurately.
+  in ignored local reports and the PR description. Record implementation decisions and fixes in the PR description
+  or linked issue; do not create evidence-only handoff commits.
+- If a tracked handoff is warranted under `AGENTS.md`, keep its lifecycle accurate.
 - Keep long investigation history in linked GitHub issues or an appendix.
 - Report commands that passed, commands that failed, and commands that could not run.
 - Do not describe stale WASM tests as validation of the changed source.

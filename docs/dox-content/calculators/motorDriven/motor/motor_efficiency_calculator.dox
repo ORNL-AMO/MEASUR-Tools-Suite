@@ -4,14 +4,15 @@
  * @brief Estimates motor efficiency across operating load from retained empirical motor curves.
  * @details
  * The calculator estimates the ratio of mechanical shaft output to electrical input for an AC motor.
- * It uses line frequency and measured speed to select a pole class, rated horsepower to evaluate an
+ * It uses line frequency and nameplate speed to select a pole case, rated horsepower to evaluate an
  * empirical efficiency curve, and motor efficiency class to select standard, energy-efficient,
- * premium, or user-specified behavior. The result is a dimensionless fraction: a result of 0.956
+ * premium, or Specified behavior. The result is a dimensionless fraction: a result of 0.956
  * represents approximately 95.6 percent efficiency.
  *
  * @heading{Final Result}
  * For a supported motor description and operating load, the calculator returns motor efficiency
- * @math{\eta_m}. It also calculates zero-load electrical loss for internal motor power-factor use.
+ * @math{\eta_m}. It also calculates zero-load motor power loss (input minus shaft output) for internal
+ * motor power-factor use.
  * WebAssembly callers receive only the efficiency fraction.
  *
  * The result answers: "What motor efficiency should MEASUR use at this operating load when direct
@@ -20,14 +21,16 @@
  * input/output efficiency test.
  *
  * @heading{Decision Path}
- * 1. Classify the motor pole count from measured speed and nominal 50 Hz or 60 Hz line frequency
- *    using @ref poles_calculator.
+ * 1. Select the pole case from nameplate speed [rpm] and nominal 50 Hz or 60 Hz line frequency
+ *    using @ref poles_calculator. Positive speeds outside the standard ranges use 7200/rpm,
+ *    rounded down to an even number and bounded to 2 through 12 poles, at both frequencies.
  * 2. Select the standard, energy-efficient, or premium coefficient family. Rated motors up to and
  *    including 125 hp use the lower-power family; larger motors use the higher-power family.
- *    Premium curves retain only three pole cases, so higher pole indices use the third case.
+ *    Standard and energy-efficient (EE) curves have 2- through 12-pole cases. Premium curves
+ *    have 2-, 4-, and 6-pole cases; 8 poles and above use the 6-pole curve.
  * 3. Calculate efficiencies at 25, 50, 75, and 100 percent load with the retained double-exponential
  *    coefficient curves, then set the 125-percent point to 99 percent of full-load efficiency.
- * 4. For the specified class, select whichever standard or energy-efficient full-load curve is
+ * 4. For the Specified class, select whichever standard or energy-efficient full-load curve is
  *    closer to the entered efficiency and scale that curve to the specified full-load value.
  * 5. Evaluate the requested load with the low-load loss model, the normal-load fourth-order fit, or
  *    the overload quadratic fit.
@@ -38,7 +41,7 @@
  *   \eta_j=\frac{A_j+B_j e^{-C_j P_r}+D_j e^{-E_j P_r}}{100}
  * }
  * @symtable
- * @symrow{\eta_j; Motor efficiency at load point j; \unitless}
+ * @symrow{\eta_j; %Motor efficiency at load point j; \unitless}
  * @symrow{j; Load point at 25, 50, 75, or 100 percent; \unitless}
  * @symrow{P_r; Rated motor power; \horsepower}
  * @symrow{A_j,B_j,D_j; Empirical efficiency coefficients in percentage points; \percent}
@@ -46,23 +49,29 @@
  * @symrow{e; Natural exponential base; \unitless}
  * @endsymtable
  *
+ * Coefficients A through E are selected by efficiency class, pole case, power family
+ * (@math{P_r\leq125} hp or @math{P_r>125} hp), and load point @math{j}.
+ *
  * The overload anchor is retained as:
  * @formula{motor-efficiency-125;
  *   \eta_{125}=0.99\eta_{100}
  * }
  * @symtable
- * @symrow{\eta_{125}; Motor efficiency at 125 percent load; \unitless}
- * @symrow{\eta_{100}; Motor efficiency at full load; \unitless}
+ * @symrow{\eta_{125}; %Motor efficiency at 125 percent load; \unitless}
+ * @symrow{\eta_{100}; %Motor efficiency at full load; \unitless}
  * @symrow{0.99; Retained overload efficiency factor; \unitless}
  * @endsymtable
  *
- * The repository does not record the original source or regression process for the coefficient
- * tables, the 125 hp family boundary, or the 0.99 factor. They are MEASUR model assumptions
- * rather than universal motor relationships. The U.S. Department of Energy motor
- * sourcebook provides general motor-efficiency and load context @cite doe2008motorSourcebook.
+ * MEASUR calculator help attributes the coefficient tables to curve fits of actual purchasable
+ * motors and motors in the original MotorMaster database
+ * (https://measur.ornl.gov/calculators/nema-energy-efficiency). The 125 hp boundary and 0.99 factor
+ * are MEASUR model assumptions. The U.S. Department of Energy motor sourcebook provides general
+ * motor-efficiency and load context @cite doe2008motorSourcebook.
+ *
+ * The complete coefficient tables appear under @ref motor_efficiency_coefficients below.
  *
  * @heading{Specified-Efficiency Curve}
- * For the specified class, the calculator compares the entered full-load efficiency with the
+ * For the Specified class, the calculator compares the entered full-load efficiency with the
  * standard and energy-efficient full-load anchors. After selecting the closer baseline @math{b}, it
  * scales the interval curve:
  * @formula{motor-efficiency-specified-scale;
@@ -73,21 +82,17 @@
  * @symrow{\eta_{spec}; Entered full-load motor efficiency; \unitless}
  * @symrow{\eta_{100,b}; Full-load efficiency of the selected baseline curve; \unitless}
  * @symrow{\eta_{j,b}; Baseline efficiency at load point j; \unitless}
- * @symrow{\eta_{j,spec}; Scaled specified-class efficiency at load point j; \unitless}
+ * @symrow{\eta_{j,spec}; Scaled Specified efficiency at load point j; \unitless}
  * @endsymtable
  *
- * The standard-baseline path uses its scaled 125-percent value at both the 100- and
- * 125-percent positions. That indexing behavior is specific to this model and is not a general
- * engineering rule.
- *
  * @heading{Zero Through 25 Percent Load}
- * At low load, the model converts the 25-percent efficiency into electrical loss:
+ * At low load, the model converts the 25-percent efficiency into motor power loss (input minus shaft output):
  * @formula{motor-efficiency-loss-25;
  *   P_{loss,25}=\left(\frac{1}{\eta_{25}}-1\right)P_r(0.746)(0.25)
  * }
  * @symtable
- * @symrow{P_{loss,25}; Electrical loss at 25 percent load; \kilo\watt}
- * @symrow{\eta_{25}; Motor efficiency at 25 percent load; \unitless}
+ * @symrow{P_{loss,25}; %Motor power loss (input minus shaft output) at 25 percent load; \kilo\watt}
+ * @symrow{\eta_{25}; %Motor efficiency at 25 percent load; \unitless}
  * @symrow{P_r; Rated motor power; \horsepower}
  * @symrow{0.746; Horsepower-to-kilowatt conversion factor; \kilo\watt\per\horsepower}
  * @symrow{0.25; Load fraction for the first curve point; \unitless}
@@ -98,8 +103,8 @@
  *   P_{loss,0}=0.8P_{loss,25}
  * }
  * @symtable
- * @symrow{P_{loss,0}; Electrical loss at zero load; \kilo\watt}
- * @symrow{P_{loss,25}; Electrical loss at 25 percent load; \kilo\watt}
+ * @symrow{P_{loss,0}; %Motor power loss (input minus shaft output) at zero load; \kilo\watt}
+ * @symrow{P_{loss,25}; %Motor power loss (input minus shaft output) at 25 percent load; \kilo\watt}
  * @symrow{0.8; Retained zero-load loss ratio; \unitless}
  * @endsymtable
  *
@@ -111,13 +116,13 @@
  * }
  * @symtable
  * @symrow{L; Requested motor load fraction; \unitless}
- * @symrow{P_{loss}(L); Interpolated electrical loss; \kilo\watt}
- * @symrow{P_{loss,0}; Electrical loss at zero load; \kilo\watt}
- * @symrow{P_{loss,25}; Electrical loss at 25 percent load; \kilo\watt}
+ * @symrow{P_{loss}(L); Interpolated motor power loss (input minus shaft output); \kilo\watt}
+ * @symrow{P_{loss,0}; %Motor power loss (input minus shaft output) at zero load; \kilo\watt}
+ * @symrow{P_{loss,25}; %Motor power loss (input minus shaft output) at 25 percent load; \kilo\watt}
  * @symrow{P_r; Rated motor power; \horsepower}
  * @symrow{\eta_m(L); Estimated motor efficiency at load L; \unitless}
  * @symrow{0.746; Horsepower-to-kilowatt conversion factor; \kilo\watt\per\horsepower}
- * @symrow{4; Conversion from load fraction to fraction of the 25-percent interval; \unitless}
+ * @symrow{4; 4 = 1/0.25 scales L to the 0-25 percent load interval; \unitless}
  * @endsymtable
  *
  * @heading{Normal and Overload Regions}
@@ -134,7 +139,9 @@
  * @endsymtable
  *
  * At and above 1.251 load, a quadratic passes through the 75-, 100-, and 125-percent points. Loads
- * above 1.5 are evaluated at 1.5:
+ * above 1.5 are evaluated at 1.5. Loads above 1.25 through 1.5 are extrapolated beyond the
+ * last data point (125 percent); the fourth-order fit extends to just below 1.251, and the
+ * quadratic is used from 1.251 onward:
  * @formula{motor-efficiency-overload-fit;
  *   L_c=\min(L,1.5),\qquad \eta_m(L)=\sum_{k=0}^{2}b_kL_c^k
  * }
@@ -148,23 +155,57 @@
  * @endsymtable
  *
  * @heading{Worked Example}
- * Consider a 200 hp, 1785 rpm, 60 Hz energy-efficient motor at full load. The retained four-pole,
- * higher-power coefficients produce interval efficiencies of approximately 0.9304 at 25 percent,
+ * Consider a 200 hp, 1785 rpm, 60 Hz energy-efficient motor at full load. The nameplate speed
+ * 1785 rpm lies in the 1620-1800 rpm band at 60 Hz, selecting the 4-pole case. Rated power
+ * 200 hp exceeds 125 hp, selecting the higher-power family. Its coefficients in the tables below
+ * produce interval efficiencies of approximately 0.9304 at 25 percent,
  * 0.9495 at 50 percent, 0.9569 at 75 percent, 0.9563 at 100 percent, and 0.9467 at
  * 125 percent load.
  *
- * The 25-percent result gives @math{P_{loss,25}\approx2.79} kW and
- * @math{P_{loss,0}\approx2.23} kW. At full load, the fourth-order fit passes through the 100-percent
+ * Substituting the unrounded 25-percent efficiency gives
+ * @math{P_{loss,25}=(1/0.930393383891\ldots-1)(200)(0.746)(0.25)\approx2.79} kW and
+ * @math{P_{loss,0}=0.8P_{loss,25}\approx2.23} kW. These losses are not used to evaluate
+ * full-load efficiency; zero-load loss also feeds the motor power-factor calculation.
+ * At full load, the fourth-order fit passes through the 100-percent
  * anchor, so the final result is @math{\eta_m\approx0.9563}, or approximately 95.63 percent. The
  * corresponding shaft output is @math{200\times0.746=149.2} kW; the efficiency implies approximately
  * 156.02 kW electrical input.
  *
+ * @heading{Worked Example: Low Load}
+ * For the same motor at @math{L=0.15}, shaft power is
+ * @math{0.746(200)(0.15)=22.38} kW. Using unrounded losses,
+ * @math{P_{loss}(0.15)=P_{loss,0}+4(0.15)(P_{loss,25}-P_{loss,0})\approx2.57} kW.
+ * Thus @math{\eta_m(0.15)=22.38/(22.38+2.567323327\ldots)\approx0.8971}, or 89.71 percent.
+ *
+ * @heading{Worked Example: Specified Efficiency}
+ * Keep the same speed, frequency, and rated power, but select Specified with
+ * @math{\eta_{spec}=0.96}. The EE full-load anchor (approximately 0.9563) is closer than
+ * the Standard anchor (approximately 0.9392), so the EE baseline is selected.
+ * The scale is @math{S=0.96/0.956259245\ldots\approx1.0039}. At 50 percent load,
+ * @math{\eta_m(0.5)=S(0.949504130864\ldots)\approx0.9532}; at full load the result is 0.9600,
+ * and at 125 percent load it is @math{0.99(0.96)=0.9504}.
+ *
  * @heading{Inputs, Boundaries, and Inappropriate Uses}
- * - Motor speed is in rpm, rated power is in hp, and efficiencies and load are fractions rather than
- *   percentage points.
- * - The specified class requires a nonnegative specified efficiency. Other classes ignore that field.
- * - Zero load returns zero efficiency while retaining a nonzero loss estimate. Negative loads and
- *   nonpositive rated power are not rejected by the model and are outside the intended use.
+ * - Line frequency: 50 or 60 Hz.
+ * - Nameplate speed: rpm.
+ * - Efficiency class: Standard, energy-efficient (EE), Premium, or Specified.
+ * - Rated shaft power: hp.
+ * - Operating load: dimensionless fraction of rated shaft power.
+ * - Specified efficiency: dimensionless full-load efficiency fraction, used only for Specified.
+ *
+ * Efficiencies and load are fractions, not percentages (0.96 means 96 percent).
+ * Use positive rated power and nameplate speed, nonnegative load, and
+ * @math{0<\eta_{spec}\leq1} for Specified. These are caller responsibilities: the Suite does not
+ * validate these ranges. Its existing exception rejects negative specified efficiency for Specified;
+ * zero and values above one are accepted and may produce nonphysical results. Other classes ignore
+ * the specified-efficiency field.
+ *
+ * Premium curves apply to rated power of at least 5 hp. Below this recommended minimum, the retained
+ * 4- and 6-pole curves can return negative efficiencies (including the higher-pole cases mapped to
+ * 6 poles). The Suite does not enforce the minimum or clamp the output to a physical range.
+ *
+ * - Zero load returns zero efficiency with a nonzero loss estimate for supported, physically meaningful
+ *   motor inputs. Negative loads, nonpositive rated power, and nonpositive speed are outside intended use.
  * - The exact branch thresholds are retained: below 0.251, below 1.251, and otherwise the overload
  *   fit capped at 1.5.
  * - Use the model for coefficient-based MEASUR estimates when measured efficiency is unavailable.
@@ -175,16 +216,189 @@
  * C++ callers use a stateless namespace function and receive both efficiency and zero-load loss:
  * @code{.cpp}
  * const auto result = motor_efficiency::calculate({
- *     Motor::LineFrequency::FREQ60,
- *     1785.0,
- *     Motor::EfficiencyClass::ENERGY_EFFICIENT,
- *     200.0,
- *     1.0,
- *     -1.0,
+ *     Motor::LineFrequency::FREQ60,              // Line frequency: 60 Hz
+ *     1785.0,                                  // Nameplate speed: rpm
+ *     Motor::EfficiencyClass::ENERGY_EFFICIENT, // Efficiency class
+ *     200.0,                                   // Rated shaft power: hp
+ *     1.0,                                     // Load fraction: full load
+ *     -1.0,                                    // Ignored unless class is Specified
  * });
+ * // result.efficiency is approximately 0.9563 (dimensionless).
+ * // result.zero_load_power_loss is approximately 2.23 kW.
  * @endcode
  *
  * WebAssembly callers pass a plain `MotorEfficiencyInput` object to `calculateMotorEfficiency` and
  * receive the efficiency fraction directly. Neither the input nor the numeric result requires
  * `delete()`.
+ *
+ * @anchor motor_efficiency_coefficients
+ * @heading{Complete Empirical Coefficient Tables}
+ * Values below preserve the source precision of the retained curves. Select a class and power
+ * family, then the pole case and load point. A, B, and D are percentage points; C and E are
+ * inverse horsepower. Use rated power in hp in the interval equation and divide by 100.
+ * Specified uses a scaled Standard or EE table and has no independent coefficients.
+ * Premium pole cases above 6 use the 6-pole rows. The 125-percent anchor is derived, not fitted
+ * from a separate coefficient row. See the Premium minimum-power limitation above.
+ *
+ * <details><summary>Energy-efficient (EE): Rated power at or below 125 hp</summary>
+ *
+ * | Pole case | Load (%) | A | B | C | D | E |
+ * |---:|---:|---:|---:|---:|---:|---:|
+ * | 2 | 25 | 94.4693298 | -6.7603207 | 0.0052155 | -7.9877062 | 0.1217007 |
+ * | 2 | 50 | 95.1883316 | -4.4313388 | 0.0106831 | -6.093112 | 0.1334047 |
+ * | 2 | 75 | 95.0271149 | -4.8838 | 0.0214738 | -5.9321046 | 0.2192181 |
+ * | 2 | 100 | 94.9202652 | -5.922698 | 0.0237195 | -6.543364 | 0.2797724 |
+ * | 4 | 25 | 94.0760422 | -4.0479503 | 0.0074405 | -11.6170053 | 0.0996109 |
+ * | 4 | 50 | 95.0031586 | -3.8880327 | 0.0227826 | -7.0314751 | 0.1561793 |
+ * | 4 | 75 | 95.7414398 | -3.7168772 | 0.0176223 | -6.7421432 | 0.1534494 |
+ * | 4 | 100 | 95.8239212 | -4.457212 | 0.0161946 | -7.133626 | 0.1677254 |
+ * | 6 | 25 | 93.8141632 | -4.6062179 | 0.0087636 | -13.4103832 | 0.1305176 |
+ * | 6 | 50 | 94.3727875 | -6.1103659 | 0.0456474 | -16.6809139 | 0.4906062 |
+ * | 6 | 75 | 94.9153595 | -5.8322458 | 0.041177 | -89.012764 | 0.9124035 |
+ * | 6 | 100 | 95.6721725 | -3.0945094 | 0.0117143 | -5.0211687 | 0.0657746 |
+ * | 8 | 25 | 94.2564316 | -8.466527 | 0.0127797 | -13.6514874 | 0.1311112 |
+ * | 8 | 50 | 93.7924881 | -5.9279881 | 0.025979 | -6.3681383 | 0.1638303 |
+ * | 8 | 75 | 94.4580078 | -5.4461684 | 0.0235942 | -5.3772583 | 0.1798776 |
+ * | 8 | 100 | 94.3365479 | -6.5838289 | 0.0240012 | -5.7107716 | 0.2732519 |
+ * | 10 | 25 | 94.2680664 | -8.5491753 | 0.0113539 | -13.7128668 | 0.1269029 |
+ * | 10 | 50 | 95.0007401 | -5.2248688 | 0.0097385 | -7.4668455 | 0.101055 |
+ * | 10 | 75 | 95.0822067 | -4.7491908 | 0.011445 | -5.7718344 | 0.1043508 |
+ * | 10 | 100 | 94.0307465 | -6.5328078 | 0.023122 | -5.5414934 | 0.2589573 |
+ * | 12 | 25 | 93.3125305 | -8.3825922 | 0.0127878 | -13.511425 | 0.1311268 |
+ * | 12 | 50 | 92.8547821 | -5.8717227 | 0.025987 | -6.3085694 | 0.1641091 |
+ * | 12 | 75 | 93.512825 | -5.3947954 | 0.0236169 | -5.3237853 | 0.1801914 |
+ * | 12 | 100 | 93.3929825 | -6.5176635 | 0.0240058 | -5.6540089 | 0.2732107 |
+ *
+ * </details>
+ *
+ * <details><summary>Energy-efficient (EE): Rated power above 125 hp</summary>
+ *
+ * | Pole case | Load (%) | A | B | C | D | E |
+ * |---:|---:|---:|---:|---:|---:|---:|
+ * | 2 | 25 | 94.3096085 | -3.727977 | 0.007403 | -4.7637739 | 0.0075521 |
+ * | 2 | 50 | 95.4968796 | -1.600693 | 0.0054024 | -1.67193 | 0.0054322 |
+ * | 2 | 75 | 96.139473 | -2.7417369 | 0.0053153 | -4.6803808 | 0.0338892 |
+ * | 2 | 100 | 97.0688095 | -1.4560699 | 0.0003762 | -4.551105 | 0.0115459 |
+ * | 4 | 25 | 94.603508 | -0.7509496 | 0.0039577 | -2.8904891 | 0.004297 |
+ * | 4 | 50 | 95.8442917 | -1.588917 | 0.0029285 | -1.502286 | 0.025422 |
+ * | 4 | 75 | 96.4988785 | -0.9214408 | 0.0012706 | -3.5917449 | 0.0182224 |
+ * | 4 | 100 | 96.6830826 | -1.137637 | 0.0008665 | -4.7013001 | 0.0192254 |
+ * | 6 | 25 | 94.3688278 | -2.125608 | 0.0023973 | -7.5474558 | 0.0224034 |
+ * | 6 | 50 | 95.694931 | -0.8348691 | 0.0015253 | -0.7378651 | 0.0013705 |
+ * | 6 | 75 | 96.1228485 | -0.9790492 | 0.0020161 | -0.5181185 | 0.0023116 |
+ * | 6 | 100 | 96.1271667 | -1.061084 | 0.0017854 | -5.6413188 | 0.0233735 |
+ * | 8 | 25 | 94.3297577 | -2.284539 | 0.0021414 | -23.8047905 | 0.0410458 |
+ * | 8 | 50 | 95.5607681 | -1.387513 | 0.002526 | -1.4607199 | 0.0025111 |
+ * | 8 | 75 | 95.9862671 | -1.408622 | 0.0029882 | -1.4225709 | 0.0031864 |
+ * | 8 | 100 | 95.8755875 | -2.771245 | 0.0034777 | -2.233391 | 0.0246192 |
+ * | 10 | 25 | 93.2923508 | -5.9736061 | 0.0204008 | -6.5185871 | 0.0212322 |
+ * | 10 | 50 | 94.5161896 | -2.7443399 | 0.0173088 | -4.5606341 | 0.0175787 |
+ * | 10 | 75 | 95.2470474 | -1.210045 | 0.012607 | -4.2518239 | 0.0122263 |
+ * | 10 | 100 | 95.3985214 | -0.3572588 | 0.0017577 | -3.84008 | 0.0079938 |
+ * | 12 | 25 | 93.1023407 | -2.0127361 | 0.0025637 | -29.8683701 | 0.0430958 |
+ * | 12 | 50 | 94.3389664 | -1.240494 | 0.0028372 | -1.335932 | 0.002916 |
+ * | 12 | 75 | 95.0703964 | -1.461535 | 0.0033915 | -1.5587929 | 0.0034837 |
+ * | 12 | 100 | 95.0254974 | -1.71726 | 0.0043212 | -1.78483 | 0.0043405 |
+ *
+ * </details>
+ *
+ * <details><summary>Standard: Rated power at or below 125 hp</summary>
+ *
+ * | Pole case | Load (%) | A | B | C | D | E |
+ * |---:|---:|---:|---:|---:|---:|---:|
+ * | 2 | 25 | 97.4548645 | -18.0711155 | 0.0028282 | -59.4316139 | 0.2845082 |
+ * | 2 | 50 | 97.4707947 | -10.1910353 | 0.0032727 | -21.0729675 | 0.1622825 |
+ * | 2 | 75 | 94.015892 | -5.8480735 | 0.0083719 | -12.9961395 | 0.1389329 |
+ * | 2 | 100 | 92.4391479 | -7.1247296 | 0.0205557 | -9.6740131 | 0.1904846 |
+ * | 4 | 25 | 89.3273544 | -8.8647995 | 0.0148274 | -15.5345573 | 0.1425448 |
+ * | 4 | 50 | 92.7246628 | -6.3382502 | 0.0197547 | -12.6434078 | 0.1994676 |
+ * | 4 | 75 | 93.4581299 | -6.3839912 | 0.0229227 | -11.7203112 | 0.2518388 |
+ * | 4 | 100 | 93.5225067 | -7.8095098 | 0.025956 | -5.9152899 | 0.2156732 |
+ * | 6 | 25 | 99.2363434 | -17.0507069 | 0.0039364 | -18.6118832 | 0.1920894 |
+ * | 6 | 50 | 92.6848145 | -6.9303293 | 0.0240113 | -49.6246109 | 0.4071523 |
+ * | 6 | 75 | 93.7202225 | -6.3185277 | 0.020703 | -28.4840584 | 0.331402 |
+ * | 6 | 100 | 94.2445374 | -6.2978926 | 0.0159671 | -10.4567404 | 0.1448536 |
+ * | 8 | 25 | 92.3568573 | -21.5697231 | 0.0227553 | -332.2605591 | 0.7202584 |
+ * | 8 | 50 | 92.8039093 | -11.6206055 | 0.0275493 | -50.9596672 | 0.5368639 |
+ * | 8 | 75 | 93.4443588 | -10.7237835 | 0.0284822 | -86.1763382 | 0.7059667 |
+ * | 8 | 100 | 93.5711594 | -10.364789 | 0.0234638 | -14.2348366 | 0.391852 |
+ * | 10 | 25 | 93 | -21.9251518 | 0.0201186 | -263.0942993 | 0.6665215 |
+ * | 10 | 50 | 94.0712967 | -12.3048677 | 0.0195313 | -37.1354179 | 0.4436121 |
+ * | 10 | 75 | 93.2845001 | -10.7361937 | 0.0269523 | -68.3101425 | 0.6529689 |
+ * | 10 | 100 | 92.3863754 | -10.1686945 | 0.0293788 | -22.9536724 | 0.5341633 |
+ * | 12 | 25 | 92.3629227 | -22.2433224 | 0.0213771 | -297.3449402 | 0.7008656 |
+ * | 12 | 50 | 93.0339813 | -12.3250246 | 0.0225923 | -47.1449051 | 0.5131685 |
+ * | 12 | 75 | 92.712265 | -10.801403 | 0.0276071 | -80.57061 | 0.6985243 |
+ * | 12 | 100 | 91.6989059 | -10.2091818 | 0.0310663 | -33.0391464 | 0.627565 |
+ *
+ * </details>
+ *
+ * <details><summary>Standard: Rated power above 125 hp</summary>
+ *
+ * | Pole case | Load (%) | A | B | C | D | E |
+ * |---:|---:|---:|---:|---:|---:|---:|
+ * | 2 | 25 | 94.5 | -2.2533519 | 0.0008045 | -16.8750191 | 0.0061182 |
+ * | 2 | 50 | 95.4700012 | -3.368489 | 0.0012732 | -7.2525139 | 0.0114441 |
+ * | 2 | 75 | 95.8499985 | -2.2158239 | 0.0011157 | -6.6073551 | 0.0106369 |
+ * | 2 | 100 | 95.7781372 | -1.6455671 | 0.0009219 | -6.4217591 | 0.0082956 |
+ * | 4 | 25 | 93.9530334 | -4.5862999 | 0.0048627 | -6.3994851 | 0.0049118 |
+ * | 4 | 50 | 95.1749573 | -2.143106 | 0.0023812 | -2.808579 | 0.0054079 |
+ * | 4 | 75 | 95.5904312 | -0.9812574 | 0.0016211 | -3.6719639 | 0.0062618 |
+ * | 4 | 100 | 95.6738815 | -0.8146866 | 0.0006364 | -4.0802579 | 0.0068752 |
+ * | 6 | 25 | 94.1330795 | -1.5423239 | 0.0011977 | -17.3768005 | 0.0120962 |
+ * | 6 | 50 | 95.261467 | -3.0588069 | 0.0023687 | -4.225328 | 0.0146774 |
+ * | 6 | 75 | 95.6270599 | -1.670272 | 0.0014245 | -4.677979 | 0.0116709 |
+ * | 6 | 100 | 95.4791107 | -1.309896 | 0.0009319 | -4.8598661 | 0.0121007 |
+ * | 8 | 25 | 94.1878967 | -2.1457081 | 0.0013492 | -2.2014821 | 0.003867 |
+ * | 8 | 50 | 95 | -1.815267 | 0.0024264 | -1.823415 | 0.0023876 |
+ * | 8 | 75 | 95.1999969 | -1.4718159 | 0.0027722 | -1.645975 | 0.0029125 |
+ * | 8 | 100 | 95.491127 | -2.554836 | 0.001149 | -5.08461 | 0.0220845 |
+ * | 10 | 25 | 93 | -2.1450679 | 0.0048143 | -10.8882599 | 0.0331321 |
+ * | 10 | 50 | 94.1999969 | -2.2449639 | 0.0051079 | -12.0848799 | 0.0348395 |
+ * | 10 | 75 | 94.656868 | -1.422925 | 0.0038267 | -1.590228 | 0.0039306 |
+ * | 10 | 100 | 93.9838028 | -1.466002 | 0.0038691 | -1.5229239 | 0.0038869 |
+ * | 12 | 25 | 93.1586075 | -0.9520077 | 0.0014575 | -1.173719 | 0.0015139 |
+ * | 12 | 50 | 94.3856277 | -0.9646612 | 0.0014577 | -1.1895 | 0.0015143 |
+ * | 12 | 75 | 94.193428 | -1.089741 | 0.0024626 | -1.388774 | 0.0024572 |
+ * | 12 | 100 | 93.2530594 | -1.189248 | 0.0030805 | -1.441321 | 0.00279 |
+ *
+ * </details>
+ *
+ * <details><summary>Premium: Rated power at or below 125 hp</summary>
+ *
+ * | Pole case | Load (%) | A | B | C | D | E |
+ * |---:|---:|---:|---:|---:|---:|---:|
+ * | 2 | 25 | 92.908335404715 | -5.85089357094383 | 0.0105630478162313 | -8.45312098365536 | 0.201969477831532 |
+ * | 2 | 50 | 95.5018944911302 | -5.2612436791326 | 0.0182792505490671 | -33.4594584563684 | 0.536477216041694 |
+ * | 2 | 75 | 95.9642742138089 | -5.08919998580378 | 0.0178766476576474 | -47.3445632700525 | 0.632683108359117 |
+ * | 2 | 100 | 95.7907340719512 | -6.01065949845598 | 0.0177226938576029 | -25.4633181481945 | 0.567262105689432 |
+ * | 4 | 25 | 92.5676187511149 | -9.75676408999052 | 0.0591549880033376 | -1775844001.55967 | 4.19609372652989 |
+ * | 4 | 50 | 96.1791200452588 | -5.2243641934073 | 0.0211167129816315 | -87.5195098229134 | 0.775063494553723 |
+ * | 4 | 75 | 96.0898692215724 | -4.74904442064298 | 0.0273141653043534 | -553.60898763232 | 1.16761188471563 |
+ * | 4 | 100 | 95.5586950879372 | -5.23898584030725 | 0.0351440634257606 | -580792562.42929 | 3.93458364930885 |
+ * | 6 | 25 | 92.2797855815418 | -7.42482600579855 | 0.0444847184991089 | -25.7693236062207 | 0.405069519592608 |
+ * | 6 | 50 | 95.0367505492137 | -8.37233780583016 | 0.0443200510452518 | 4.77823125186815 | 0.244788021980781 |
+ * | 6 | 75 | 95.5714181602236 | -5.71456889869924 | 0.0334540604414485 | -38806184.3696566 | 3.73261264264324 |
+ * | 6 | 100 | 95.5586951229734 | -5.23898595584161 | 0.0351440632718044 | -582680391.355135 | 3.93523242313014 |
+ *
+ * </details>
+ *
+ * <details><summary>Premium: Rated power above 125 hp</summary>
+ *
+ * | Pole case | Load (%) | A | B | C | D | E |
+ * |---:|---:|---:|---:|---:|---:|---:|
+ * | 2 | 25 | 96.1584537859606 | -3.39511369119988 | 0.0010136237124287 | -9.24885488831472 | 0.0131885207062906 |
+ * | 2 | 50 | 94.1119648915519 | -79.4836023777333 | 0.00743646878044571 | 70.5719692892095 | 0.00639012566732011 |
+ * | 2 | 75 | 95.8635518004657 | 91.471741566291 | 0.00835230989234798 | -98.704878072353 | 0.00879622385933513 |
+ * | 2 | 100 | 95.8162079398366 | 0.448566229207266 | 0.011672089748891 | -3.21929053525281 | 0.0116786098974518 |
+ * | 4 | 25 | 94.4178612189205 | -87777473213.079 | 0.176797510455376 | -2.0261128046675 | 0.00404830100716213 |
+ * | 4 | 50 | 94.6982453390925 | -270.84969771997 | 0.00485302663328058 | 269.205062788755 | 0.00474252079930562 |
+ * | 4 | 75 | 96.0046412027869 | 154.155542750055 | 0.00569262733992898 | -155.733016533204 | 0.00578894539205487 |
+ * | 4 | 100 | 95.9357594918703 | -45782872711.9485 | 0.16993735449603 | 0.733815164657993 | 0.00687736053013314 |
+ * | 6 | 25 | 92.4268878694634 | 0.83175474590413 | -0.000716725332233908 | -39345153624.6037 | 0.172319589242982 |
+ * | 6 | 50 | 95.83922 | 0 | 0 | 0 | 0 |
+ * | 6 | 75 | 96.03529 | 0 | 0 | 0 | 0 |
+ * | 6 | 100 | 95.9357633083412 | 0.733818815334262 | 0.00687755332417767 | -52537071366.6607 | 0.170854843288251 |
+ *
+ * </details>
  */
