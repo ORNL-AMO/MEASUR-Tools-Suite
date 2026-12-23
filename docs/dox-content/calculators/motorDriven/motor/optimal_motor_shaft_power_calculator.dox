@@ -3,15 +3,13 @@
  * @ingroup equipment_and_property_calculators
  * @brief Calculates motor mechanical output required to supply a pump or fan through a drive.
  * @details
- * How much motor shaft output is required to supply a known pump or fan shaft-power duty?
- * A belt transmits mechanical power and dissipates some of it before it reaches the mover.
- * Accounting for that transmission loss connects the mover's required shaft input to the
- * mechanical output the motor must supply. "Optimal" describes the supplied duty; this
- * calculation does not search for an optimum, select a motor size or check a motor rating.
+ * How much shaft power must a motor deliver to run a pump or fan? The motor must supply
+ * both the power required at the pump or fan shaft and any power lost in the drive.
+ * "Optimal" describes the proposed duty. Select the motor size and check its rating separately.
  *
  * @heading{Final Results and Interpretation}
  * The results are required motor shaft output in hp and drive efficiency as a fraction.
- * For belt drives, add estimated transmission loss to the supplied mover shaft requirement:
+ * For belt drives, add the estimated transmission loss to the mover shaft requirement.
  * @formula{optimal-motor-shaft-power-results;
  * P_m=P_s+P_{loss},\qquad \eta_d=\frac{1}{1+\ell}
  * }
@@ -23,19 +21,19 @@
  * @symrow{\eta_d; Fraction of motor shaft output delivered to the mover; \unitless}
  * @endsymtable
  *
- * At positive shaft power with ordinary belt losses, the motor must supply more mechanical
- * power than the mover requires. An efficiency of 0.95 means 95% of motor shaft output reaches
- * the mover. These results exclude motor electrical losses and do not represent electrical
- * demand or fluid power. The
- * @ref optimal_pump_shaft_power_calculator "Optimal Pump Shaft Power Calculator" supplies
- * pump/fan shaft requirements from a duty and supplied efficiency; the
- * @ref optimal_motor_power_calculator "Optimal Motor Power Calculator" estimates electrical
- * demand upstream of the resulting motor shaft requirement.
+ * For example, a pump that needs 50 hp at its shaft requires about 51.58 hp at the motor
+ * shaft with a notched V-belt. The belt dissipates the remaining 1.58 hp.
+ *
+ * The @ref optimal_pump_shaft_power_calculator "Optimal Pump Shaft Power Calculator" estimates
+ * the pump or fan shaft requirement from the duty and mover efficiency. Once drive losses
+ * are included, use the resulting motor shaft power in the
+ * @ref optimal_motor_power_calculator "Optimal Motor Power Calculator" to estimate electrical demand.
  *
  * @heading{Choose the Drive Path}
- * Supply the required mover shaft power in hp, the drive selection and specified efficiency
- * as a fraction. All fields are required; specified efficiency is used only for SPECIFIED.
- * Direct drive assumes no transmission loss:
+ * Supply the required mover shaft power in hp, the drive type and the specified efficiency
+ * as a fraction. All three fields are required. Only SPECIFIED uses the efficiency input.
+ *
+ * Direct drive assumes no transmission loss.
  * @formula{optimal-motor-shaft-power-direct; P_m=P_s,\qquad \eta_d=1}
  * @symtable
  * @symrow{P_m; Required motor shaft output; \horsepower}
@@ -43,7 +41,7 @@
  * @symrow{\eta_d; Direct-drive efficiency; \unitless}
  * @endsymtable
  *
- * When a drive efficiency is known, SPECIFIED uses that fraction directly:
+ * When drive efficiency is known, SPECIFIED uses that fraction directly.
  * @formula{optimal-motor-shaft-power-specified;
  * P_m=\frac{P_s}{\eta_{specified}},\qquad \eta_d=\eta_{specified}
  * }
@@ -54,23 +52,22 @@
  * @symrow{\eta_d; Returned drive efficiency; \unitless}
  * @endsymtable
  *
- * Ordinary V-belt, notched V-belt and synchronous-belt drives instead use the empirical
- * power-dependent model below. Unknown C++ drive values retain the ordinary V-belt fallback;
- * this does not add supported values to the public WASM Drive enum.
+ * Ordinary V-belt, notched V-belt and synchronous-belt drives use the empirical
+ * power-dependent model below.
  *
  * @heading{Estimate Belt Transmission Loss}
- * Evaluate the retained ordinary V-belt curve at the mover shaft power, not motor output:
+ * Evaluate the ordinary V-belt curve at the required pump or fan shaft power.
  * @formula{optimal-motor-shaft-power-belt-curve;
  * C(P_s)=a\exp(-bP_s)+c\exp(-dP_s)+e
  * }
  * @symtable
  * @symrow{C; Numerical empirical loss-curve value in percentage points; \percent}
  * @symrow{P_s; Mover shaft power at which the curve is evaluated; \horsepower}
- * @symrow{a,c,e; Retained coefficients 0.7489574, 4.136368 and 4.162707; \percent}
- * @symrow{b,d; Retained decay coefficients 0.02067997 and 0.226025; \per\horsepower}
+ * @symrow{a,c,e; Curve coefficients 0.7489574, 4.136368 and 4.162707; \percent}
+ * @symrow{b,d; Decay coefficients 0.02067997 and 0.226025; \per\horsepower}
  * @endsymtable
  *
- * Convert the curve to a fraction and apply the selected belt's relative loss multiplier:
+ * Apply the selected belt's relative loss multiplier and convert the result to a fraction.
  * @formula{optimal-motor-shaft-power-belt-loss;
  * \ell=\frac{C(P_s)f}{100},\qquad P_{loss}=\ell P_s
  * }
@@ -78,25 +75,19 @@
  * @symrow{\ell; Belt loss relative to mover shaft power; \unitless}
  * @symrow{C; Numerical empirical curve value in percentage points; \percent}
  * @symrow{P_s; Required mover shaft input; \horsepower}
- * @symrow{f; Relative loss multiplier: 1 for ordinary, 0.05/0.07 for notched, 0.02/0.07 for synchronous; \unitless}
+ * @symrow{f; Relative loss multiplier (1 for ordinary, 0.05/0.07 for notched, 0.02/0.07 for synchronous); \unitless}
  * @symrow{100; Numerical percentage-point-to-fraction divisor; \unitless}
  * @symrow{P_{loss}; Estimated belt transmission loss; \horsepower}
  * @endsymtable
  *
- * The reference fractions 0.07, 0.05 and 0.02 scale losses. Their historical background uses
- * nominal efficiencies of 93%, 95% and 98%; these are not fixed efficiencies returned here.
- * Because loss is expressed relative to mover power, efficiency is one divided by one plus
- * the loss fraction. It is not one minus that fraction.
- *
- * Arithmetic retains the model's evaluation order: for scaled belts, multiply the curve by
- * the relative factor before dividing by 100. Ordinary V-belt divides its unscaled curve by 100.
- * Multiply the fraction by mover power, then add the resulting hp loss. Motor output is
- * computed by this addition rather than division by returned efficiency. Replacing these
- * expressions with algebraic equivalents can change floating-point boundary outcomes.
+ * The reference loss fractions 0.07, 0.05 and 0.02 correspond to nominal efficiencies of
+ * 93%, 95% and 98%. They scale the loss curve, so the calculated efficiency varies with
+ * shaft power. Because the loss fraction is relative to mover power, the motor must supply
+ * @math{1+\ell} times the mover requirement. Drive efficiency is the reciprocal of that factor.
  *
  * @heading{Worked Notched V-Belt Example}
  * A pump or fan requires 50 hp at its shaft and uses a notched V-belt. The unscaled curve is
- * approximately 4.4291 percentage points. Applying the notched multiplier gives:
+ * approximately 4.4291 percentage points. Apply the notched V-belt multiplier to estimate the loss.
  * @formula{optimal-motor-shaft-power-example-loss;
  * \ell\approx\frac{4.4291(0.05/0.07)}{100}\approx0.03164,\qquad
  * P_{loss}\approx0.03164(50)\approx1.582\ \mathrm{hp}
@@ -106,7 +97,7 @@
  * @symrow{P_{loss}; Mechanical transmission loss; \horsepower}
  * @endsymtable
  *
- * Add that loss to the required mover input and calculate the drive efficiency:
+ * Add that loss to the required mover input and calculate the drive efficiency.
  * @formula{optimal-motor-shaft-power-example-result;
  * P_m\approx50+1.582\approx51.58\ \mathrm{hp},\qquad
  * \eta_d\approx\frac{1}{1+0.03164}\approx0.9693
@@ -116,12 +107,12 @@
  * @symrow{\eta_d; Returned drive efficiency, approximately 96.93 percent; \unitless}
  * @endsymtable
  *
- * About 51.58 hp of motor mechanical output supplies 50 hp to the mover. This value must
- * still be passed through a motor-efficiency calculation to estimate electrical demand.
- * For comparison, direct drive requires 50 hp and returns efficiency 1.
+ * The notched V-belt transmits about 96.93% of the motor's shaft output to the mover.
+ * A direct drive would require 50 hp at the motor shaft for the same duty.
  *
  * @heading{Worked Specified-Efficiency Example}
- * If measured or otherwise appropriate drive efficiency is 0.95, use SPECIFIED instead:
+ * For the same 50 hp duty and a measured drive efficiency of 95%, select SPECIFIED
+ * and enter 0.95.
  * @formula{optimal-motor-shaft-power-example-specified;
  * P_m=\frac{50}{0.95}\approx52.63\ \mathrm{hp},\qquad \eta_d=0.95
  * }
@@ -130,39 +121,28 @@
  * @symrow{\eta_d; Supplied and returned drive efficiency; \unitless}
  * @endsymtable
  *
- * The 95% efficiency describes the assumed drive at this operating point; it does not select
- * the notched or synchronous empirical model. The caller must supply a fraction, not 95.
+ * @heading{Physical Limits}
+ * Callers must check that mover shaft power is zero or greater. For SPECIFIED, drive
+ * efficiency must be greater than zero and at most one. The calculator does not enforce
+ * these limits. A zero specified efficiency can cause division by zero, and an efficiency
+ * above one understates the required motor power for a positive duty.
  *
- * @heading{Physical Limits and Retained Arithmetic}
- * Physically meaningful consuming duties use positive power and a drive efficiency fraction
- * greater than zero and no greater than one. The repository establishes no validated power
- * range for the empirical fit. Callers select appropriate inputs and convert user-facing units.
- * No validation, clamping or substitution of defaults is performed.
+ * At 0 hp, belt loss and required motor shaft output are both zero. The calculator returns
+ * the belt curve's efficiency at 0 hp, about 0.917 for an ordinary V-belt. This value
+ * does not measure how efficiently an unloaded belt transmits power.
  *
- * At zero mover power, belt loss and required motor output are zero, while the reciprocal
- * expression returns a finite belt efficiency. This is the curve's zero-duty arithmetic,
- * not a measured no-load efficiency. Direct drive returns efficiency 1; SPECIFIED returns
- * the supplied fraction. A zero specified efficiency with nonzero power produces a signed
- * infinity; zero power divided by zero produces NaN. Negative or above-one efficiencies,
- * negative powers, signed zeros, NaN, infinities, underflow and overflow retain raw arithmetic.
- * Large negative powers can overflow the growing exponential terms. These outcomes are not
- * validated physical predictions.
- *
- * The @ref mover_shaft_power_calculator "Mover Shaft Power Calculator" starts with motor output
- * and estimates power delivered to the mover using a different empirical curve. The two belt
- * models are not exact algebraic inverses; a forward/reverse round trip is not an identity.
- * Do not apply drive losses twice or treat this calculation as motor selection, optimization,
- * motor electrical efficiency or pump/fan hydraulic efficiency.
+ * If motor shaft output is known, use the
+ * @ref mover_shaft_power_calculator "Mover Shaft Power Calculator" to estimate the power
+ * delivered to the pump or fan. The two belt curves have different coefficients, so reversing
+ * the calculation may give a slightly different result. Account for drive losses only once.
  *
  * @heading{Provenance}
- * The retained reverse-direction source points to the forward MoverShaftPower model for
- * background. Historical comments in that model attribute its belt-loss relationship to
- * AMCA 203-90 Appendix L and relative belt factors to a Belt Drive Tip Sheet. The repository
- * does not establish the derivation of this reverse model's distinct coefficients, their
- * validated range or a verified external source for this exact fit. The values are retained
- * model coefficients, not newly derived constants or evidence of standards compliance.
+ * The forward Mover Shaft Power model attributes its belt-loss curve to AMCA 203-90,
+ * Appendix L, and the relative belt factors to the Belt Drive Tip Sheet. This reverse
+ * calculation uses the same relative factors and its own fitted coefficients. The source
+ * and validated power range of those coefficients are undocumented.
  *
- * @heading{Current Calculation Interface}
+ * @heading{Calculation Interface}
  * C++ callers use optimal_motor_shaft_power::calculate with a complete Input and receive a
  * Result. WASM/TypeScript callers use calculateOptimalMotorShaftPower with moverShaftPower,
  * drive and specifiedEfficiency, receiving motorShaftPower and driveEfficiency. Power is in
