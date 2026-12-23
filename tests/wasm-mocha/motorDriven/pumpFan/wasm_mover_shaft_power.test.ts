@@ -93,7 +93,8 @@ describe('MoverShaftPower stateless WASM API', function () {
         ]);
     });
 
-    it('preserves captured signed and nonfinite arithmetic', function () {
+    // Issue #222: zero-power belt efficiencies use the curve values rather than 0/0.
+    it('covers signed and nonfinite arithmetic with finite zero-power belt efficiency', function () {
         const drive = moduleInstance.Drive;
         checkFixtures([
             [0, drive.DIRECT_DRIVE, 0.80000000000000004, 0, 1],
@@ -105,8 +106,8 @@ describe('MoverShaftPower stateless WASM API', function () {
             [-1.7976931348623157e+308, drive.DIRECT_DRIVE, 0.80000000000000004, -1.7976931348623157e+308, 1],
             [4.9406564584124654e-324, drive.DIRECT_DRIVE, 0.80000000000000004, 4.9406564584124654e-324, 1],
             [-4.9406564584124654e-324, drive.DIRECT_DRIVE, 0.80000000000000004, -4.9406564584124654e-324, 1],
-            [0, drive.V_BELT_DRIVE, 0.80000000000000004, 0, NaN],
-            [-0.0, drive.V_BELT_DRIVE, 0.80000000000000004, 0, NaN],
+            [0, drive.V_BELT_DRIVE, 0.80000000000000004, 0, 0.9156031],
+            [-0.0, drive.V_BELT_DRIVE, 0.80000000000000004, 0, 0.9156031],
             [Infinity, drive.V_BELT_DRIVE, 0.80000000000000004, NaN, NaN],
             [-Infinity, drive.V_BELT_DRIVE, 0.80000000000000004, NaN, NaN],
             [NaN, drive.V_BELT_DRIVE, 0.80000000000000004, NaN, NaN],
@@ -114,8 +115,8 @@ describe('MoverShaftPower stateless WASM API', function () {
             [-1.7976931348623157e+308, drive.V_BELT_DRIVE, 0.80000000000000004, Infinity, -Infinity],
             [4.9406564584124654e-324, drive.V_BELT_DRIVE, 0.80000000000000004, 4.9406564584124654e-324, 1],
             [-4.9406564584124654e-324, drive.V_BELT_DRIVE, 0.80000000000000004, -4.9406564584124654e-324, 1],
-            [0, drive.N_V_BELT_DRIVE, 0.80000000000000004, 0, NaN],
-            [-0.0, drive.N_V_BELT_DRIVE, 0.80000000000000004, 0, NaN],
+            [0, drive.N_V_BELT_DRIVE, 0.80000000000000004, 0, 0.9397165],
+            [-0.0, drive.N_V_BELT_DRIVE, 0.80000000000000004, 0, 0.9397165],
             [Infinity, drive.N_V_BELT_DRIVE, 0.80000000000000004, NaN, NaN],
             [-Infinity, drive.N_V_BELT_DRIVE, 0.80000000000000004, NaN, NaN],
             [NaN, drive.N_V_BELT_DRIVE, 0.80000000000000004, NaN, NaN],
@@ -123,8 +124,8 @@ describe('MoverShaftPower stateless WASM API', function () {
             [-1.7976931348623157e+308, drive.N_V_BELT_DRIVE, 0.80000000000000004, Infinity, -Infinity],
             [4.9406564584124654e-324, drive.N_V_BELT_DRIVE, 0.80000000000000004, 4.9406564584124654e-324, 1],
             [-4.9406564584124654e-324, drive.N_V_BELT_DRIVE, 0.80000000000000004, -4.9406564584124654e-324, 1],
-            [0, drive.S_BELT_DRIVE, 0.80000000000000004, 0, NaN],
-            [-0.0, drive.S_BELT_DRIVE, 0.80000000000000004, 0, NaN],
+            [0, drive.S_BELT_DRIVE, 0.80000000000000004, 0, 0.9758866],
+            [-0.0, drive.S_BELT_DRIVE, 0.80000000000000004, 0, 0.9758866],
             [Infinity, drive.S_BELT_DRIVE, 0.80000000000000004, NaN, NaN],
             [-Infinity, drive.S_BELT_DRIVE, 0.80000000000000004, NaN, NaN],
             [NaN, drive.S_BELT_DRIVE, 0.80000000000000004, NaN, NaN],
