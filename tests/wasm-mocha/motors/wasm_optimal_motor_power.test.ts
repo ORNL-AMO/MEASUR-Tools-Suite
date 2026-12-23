@@ -38,6 +38,15 @@ describe('OptimalMotorPower stateless WASM API', function () {
         assert.notProperty(result, 'delete');
     });
 
+    it('recovers the modeled no-load loss when field voltage differs from nameplate voltage', function () {
+        const data = { ...input(), optimalMotorShaftPower: 0 };
+        for (const fieldVoltage of [440, 460, 480]) {
+            const result = moduleInstance.calculateOptimalMotorPower({ ...data, fieldVoltage });
+            assert.closeTo(result.power, 1.270647429676897, 1e-12);
+            assert.strictEqual(result.loadFactor, 0);
+        }
+    });
+
     it('preserves all five captured results, including boundaries and nonfinite arithmetic', function () {
         // Captured from unchanged OptimalMotorPower.cpp at 80c6475 with freshly rebuilt native dependencies.
         // Specified/Standard rows reflect the corrected full-load anchor (issue #208).

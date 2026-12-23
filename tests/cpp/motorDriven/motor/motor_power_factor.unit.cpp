@@ -37,11 +37,23 @@ TEST_CASE("Motor power factor is stateless and does not modify its complete inpu
     CHECK(motor_power_factor::calculate(loaded) == first);
 
     auto ignored = near_zero;
-    ignored.rated_voltage = 2300;
     ignored.motor_efficiency = std::numeric_limits<double>::quiet_NaN();
     CHECK(motor_power_factor::calculate(ignored) == motor_power_factor::calculate(near_zero));
     CHECK(near_zero.load_factor == 0);
     CHECK(near_zero.motor_current == 30);
+}
+
+TEST_CASE("Near-zero power factor recovers the modeled loss at the supplied voltage", "[motor_power_factor]") {
+    motor_power_factor::Input input = {Motor::LineFrequency::FREQ60, 1780,
+        Motor::EfficiencyClass::ENERGY_EFFICIENT, 0, 100, 0, 30, 0, 230};
+    constexpr double zero_load_loss_kw = 1.270647429676897;
+    for (double voltage : {230.0, 400.0, 460.0, 2300.0}) {
+        CAPTURE(voltage);
+        input.rated_voltage = voltage;
+        const double pf = motor_power_factor::calculate(input);
+        const double power_kw = std::sqrt(3.0) * voltage * input.motor_current * pf / 1000;
+        CHECK(power_kw == Approx(zero_load_loss_kw).epsilon(1e-12));
+    }
 }
 
 TEST_CASE("Motor power factor propagates near-zero efficiency model errors", "[motor_power_factor]") {
@@ -72,13 +84,13 @@ TEST_CASE("MotorPerformance retains loaded outputs and resolves zero-load model 
     CHECK(zero.calculate().powerFactor == zero_result.powerFactor);
 }
 
-TEST_CASE("Motor power factor preserves fully initialized legacy goldens", "[motor_power_factor]") {
+TEST_CASE("Motor power factor covers both load paths and boundary inputs", "[motor_power_factor]") {
     struct Golden {
         motor_power_factor::Input input;
         double expected;
     };
     // Captured from unchanged MotorPowerFactor.cpp and motor_efficiency.cpp at base 2714873.
-    // The nine-argument constructor initialized all model fields before either branch ran.
+    // Near-zero expectations use the supplied line voltage for apparent power (#211).
     const Golden goldens[] = {
         {{Motor::LineFrequency::FREQ60, 1780, Motor::EfficiencyClass::ENERGY_EFFICIENT,
           0, 100, 0.75, 100, 0.9, 460},
@@ -100,10 +112,10 @@ TEST_CASE("Motor power factor preserves fully initialized legacy goldens", "[mot
          0.05316004605572918},
         {{Motor::LineFrequency::FREQ60, 1780, Motor::EfficiencyClass::ENERGY_EFFICIENT,
           0, 100, 0.000999, 30, 0.9, 230},
-         0.05316004605572918},
+         0.10632009211145836},
         {{Motor::LineFrequency::FREQ60, 1780, Motor::EfficiencyClass::ENERGY_EFFICIENT,
           0, 100, -0.000999, 30, 0.9, 400},
-         0.05316004605572918},
+         0.06113405296408856},
         {{Motor::LineFrequency::FREQ60, 1780, Motor::EfficiencyClass::ENERGY_EFFICIENT,
           0, 100, 0.001, 30, 0.9, 460},
          0.0034678204574513758},
@@ -127,13 +139,13 @@ TEST_CASE("Motor power factor preserves fully initialized legacy goldens", "[mot
          0.05274198840502102},
         {{Motor::LineFrequency::FREQ50, 1450, Motor::EfficiencyClass::ENERGY_EFFICIENT,
           0, 100, 0, 30, 0, 400},
-         0.05316004605572918},
+         0.06113405296408856},
         {{Motor::LineFrequency::FREQ50, 1450, Motor::EfficiencyClass::SPECIFIED,
           0.95, 150, 0, 50, 0, 230},
-         0.04711383388030136},
+         0.09422766776060272},
         {{Motor::LineFrequency::FREQ60, 1780, Motor::EfficiencyClass::ENERGY_EFFICIENT,
           0, 100, 0, 30, 0.8, 0},
-         0.05316004605572918},
+         std::numeric_limits<double>::infinity()},
         {{Motor::LineFrequency::FREQ60, 1780, Motor::EfficiencyClass::ENERGY_EFFICIENT,
           0, 100, 0, -30, 0, 460},
          -0.05316004605572918},
