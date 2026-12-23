@@ -13,7 +13,7 @@
 /**
  * @ingroup estimate_fla_calculator
  * @namespace estimate_fla
- * @brief Estimates motor full-load current and retained partial-load current anchors.
+ * @brief Estimates full-load current at rated voltage and six current anchors at 460 V.
  */
 namespace estimate_fla {
 
@@ -31,8 +31,8 @@ struct Input {
 struct Result {
     double estimated_fla;  ///< Estimated full-load current @unitb{\ampere}.
     /**
-     * Retained partial-load current anchors @unitb{\ampere}, ordered as 0, 25, 50, 75, 100, and 125 percent load.
-     * These retain the legacy coefficient-curve values before the full-load voltage and specified-efficiency adjustment.
+     * Current anchors at 460 V @unitb{\ampere}, ordered as 0, 25, 50, 75, 100, and 125 percent load.
+     * The rated-voltage and specified-efficiency adjustments apply only to estimated_fla.
      */
     std::array<double, 6> partial_load_currents;
 };
@@ -43,7 +43,7 @@ struct Result {
  * the six-pole model. For SPECIFIED, callers supply an efficiency above zero and at most one.
  * Equal baseline distances select ENERGY_EFFICIENT. The calculator does not validate inputs.
  * @param[in] input Motor nameplate and efficiency-class inputs.
- * @return Estimated full-load current and retained partial-load current anchors.
+ * @return Estimated full-load current and six 460 V current anchors, all in @unitb{\ampere}.
  */
 Result calculate(const Input& input);
 
