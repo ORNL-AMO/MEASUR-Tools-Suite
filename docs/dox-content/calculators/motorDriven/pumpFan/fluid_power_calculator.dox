@@ -13,28 +13,27 @@
  * @formula{fluid-power-pump; P_{f,p}=\frac{c_{hp}Q_pH\,SG}{C_p}}
  * @symtable
  * @symrow{P_{f,p}; Power delivered to the liquid; \kilo\watt}
- * @symrow{c_{hp}; Retained horsepower conversion, 0.746; \kilo\watt\per\horsepower}
+ * @symrow{c_{hp}; Horsepower conversion, 0.746; \kilo\watt\per\horsepower}
  * @symrow{Q_p; Liquid volumetric flow in US gallons per minute; \gallon\per\minute}
  * @symrow{H; Pump head in feet of the pumped liquid; \foot}
  * @symrow{SG; Fluid specific gravity; \unitless}
- * @symrow{C_p; Retained flow-head horsepower divisor, 3961.38; \gallon\foot\per\minute\per\horsepower}
+ * @symrow{C_p; Flow-head horsepower divisor, 3961.38; \gallon\foot\per\minute\per\horsepower}
  * @endsymtable
  *
- * For a fan, use the supplied compressibility correction and the retained pressure convention:
+ * For a fan, use the effective pressure rise and the supplied compressibility correction.
  * @formula{fluid-power-fan; P_{f,f}=\frac{c_{hp}Q_f(p_o-p_i-p_v)K}{C_f}}
  * @symtable
  * @symrow{P_{f,f}; Power delivered to the gas; \kilo\watt}
- * @symrow{c_{hp}; Retained horsepower conversion, 0.746; \kilo\watt\per\horsepower}
+ * @symrow{c_{hp}; Horsepower conversion, 0.746; \kilo\watt\per\horsepower}
  * @symrow{Q_f; Gas volumetric flow; \cubicFoot\per\minute}
  * @symrow{p_o,p_i; Outlet and inlet gauge pressures with a common reference; \inchWaterColumn}
  * @symrow{p_v; Supplied velocity pressure subtracted from the pressure rise; \inchWaterColumn}
  * @symrow{K; Supplied fan compressibility correction; \unitless}
- * @symrow{C_f; Retained flow-pressure horsepower divisor, 6362; \cubicFoot\inchWaterColumn\per\minute\per\horsepower}
+ * @symrow{C_f; Flow-pressure horsepower divisor, 6362; \cubicFoot\inchWaterColumn\per\minute\per\horsepower}
  * @endsymtable
  *
- * A 1000 US gpm pump duty at 280 ft and specific gravity 1.02 represents approximately 53.78 kW
- * delivered to the liquid. The corresponding motor electrical demand also includes pump, drive and
- * motor losses. Fluid power alone does not determine those losses or select equipment size.
+ * %Motor electrical demand also includes losses in the pump or fan, drive and motor.
+ * Fluid power alone cannot determine those losses or the required equipment size.
  *
  * @heading{Select the Path and Establish the Inputs}
  * Choose the pump path for liquid flow and head. Head is the supplied energy-per-weight rise across
@@ -50,8 +49,9 @@
  *
  * @heading{Why Flow and Head or Pressure Determine Power}
  * Liquid flow transports weight through a supplied head rise. Increasing flow, head or specific gravity
- * proportionally increases the power transferred to the liquid. The retained divisor converts US gpm,
- * feet and specific gravity to hydraulic horsepower; the final conversion expresses it in kW.
+ * proportionally increases the power transferred to the liquid. Dividing the product of flow in
+ * US gpm, head in feet and specific gravity by 3961.38 gives hydraulic horsepower. Multiplying
+ * by 0.746 converts horsepower to kW.
  *
  * Gas flow through a pressure rise transfers pressure-volume work. This fan path uses the following
  * effective rise before applying flow and the supplied compressibility correction:
@@ -62,11 +62,11 @@
  * @symrow{p_v; Supplied velocity pressure subtracted from the rise; \inchWaterColumn}
  * @endsymtable
  *
- * This subtraction is the retained Suite convention. The calculator does not determine whether the
- * supplied measurements are static or total pressures, identify measurement planes, or reconstruct
- * velocity pressure from velocity and density. Establish a compatible measurement convention upstream;
- * do not automatically subtract velocity pressure a second time from an already adjusted pressure rise.
- * Negative inlet gauge pressure is valid in the arithmetic and can contribute to a positive rise.
+ * The calculator does not determine whether the supplied measurements are static or total
+ * pressures, identify measurement planes, or reconstruct velocity pressure from velocity and
+ * density. Use a consistent pressure convention. If the pressure rise already accounts for
+ * velocity pressure, enter zero for velocity pressure to avoid subtracting it twice.
+ * A negative inlet gauge pressure can contribute to a positive effective rise.
  *
  * @heading{Worked Pump Example}
  * For specific gravity 1.02, flow 1000 US gpm and head 280 ft:
@@ -76,11 +76,11 @@
  * }
  * @symtable
  * @symrow{P_{f,p}; Calculated liquid fluid power; \kilo\watt}
- * @symrow{0.746; Retained horsepower conversion; \kilo\watt\per\horsepower}
+ * @symrow{0.746; Horsepower conversion; \kilo\watt\per\horsepower}
  * @symrow{1000; Supplied liquid flow; \gallon\per\minute}
  * @symrow{280; Supplied pump head; \foot}
  * @symrow{1.02; Supplied specific gravity; \unitless}
- * @symrow{3961.38; Retained pump divisor; \gallon\foot\per\minute\per\horsepower}
+ * @symrow{3961.38; Pump divisor; \gallon\foot\per\minute\per\horsepower}
  * @endsymtable
  *
  * The duty represents about 72.10 hydraulic hp, or 53.78 kW. This is the useful fluid output against
@@ -96,16 +96,16 @@
  * }
  * @symtable
  * @symrow{P_{f,f}; Calculated gas fluid power; \kilo\watt}
- * @symrow{0.746; Retained horsepower conversion; \kilo\watt\per\horsepower}
+ * @symrow{0.746; Horsepower conversion; \kilo\watt\per\horsepower}
  * @symrow{129691; Supplied gas flow; \cubicFoot\per\minute}
  * @symrow{1.1; Supplied outlet gauge pressure; \inchWaterColumn}
  * @symrow{-16.36; Supplied inlet gauge pressure; \inchWaterColumn}
  * @symrow{0; Supplied velocity pressure; \inchWaterColumn}
  * @symrow{0.988; Supplied fan compressibility correction; \unitless}
- * @symrow{6362; Retained fan divisor; \cubicFoot\inchWaterColumn\per\minute\per\horsepower}
+ * @symrow{6362; Fan divisor; \cubicFoot\inchWaterColumn\per\minute\per\horsepower}
  * @endsymtable
  *
- * This represents about 351.655 equivalent fluid hp. A positive velocity-pressure input reduces the
+ * This represents about 351.66 equivalent fluid hp. A positive velocity-pressure input reduces the
  * effective rise for otherwise identical inputs. Fan efficiency, drive losses and motor efficiency
  * belong in the subsequent conversion from fluid power to shaft and electrical input.
  *
@@ -114,23 +114,22 @@
  * an operating point, model transients or cavitation, calculate a gas compressibility correction,
  * or validate pressure measurement conventions. The fan equation is not a general compressor model.
  *
- * Normal consuming-equipment duties use positive flow, positive liquid specific gravity, positive
- * pump head or positive effective fan rise, and an appropriate supplied fan correction. These are
- * interpretation guidelines, not enforced ranges. With finite arithmetic and no intermediate overflow,
- * a zero multiplicative factor produces zero fluid power; a negative effective rise with positive flow and correction produces
- * negative power. Such results are not clamped or automatically interpreted as recoverable power.
- * Negative flow, gravity, head or correction is also evaluated directly.
+ * The calculator does not reject out-of-range inputs. Callers must convert units and check
+ * the following conditions before using the result.
  *
- * Inputs are not validated or defaulted. Signed zero, overflow, infinity and NaN follow floating-point
- * arithmetic; for example, infinite flow multiplied by zero head or zero effective rise produces NaN.
- * Callers own validation and user-facing unit conversion. No efficiency or electrical information is
- * available here to validate equipment performance or determine electricity consumption.
+ * - For both pumps and fans, flow must be zero or greater.
+ * - For pumps, head must be zero or greater and specific gravity must be positive.
+ * - For fans, the effective pressure rise must be zero or greater and the compressibility
+ *   correction must be positive.
+ *
+ * Within these limits, zero flow, zero pump head or zero effective fan pressure rise gives
+ * zero fluid power. A negative result alone does not establish that power can be recovered.
+ * Check the flow direction and the pump head or fan pressure readings.
  *
  * @heading{Constants and Provenance}
- * The MEASUR model uses divisors 3961.38 and 6362, conversion 0.746 and the velocity-pressure
- * subtraction described above. The exact historical derivation of the two divisors is unverified;
- * the physical explanation above does not
- * establish the provenance of their final digits. Rounded alternatives must not silently replace them.
+ * The model uses a pump divisor of 3961.38, a fan divisor of 6362 and a conversion of
+ * 0.746 kW/hp. It subtracts velocity pressure from the fan pressure rise as described above.
+ * The original source of the two divisors is undocumented.
  *
  * @heading{Calculation Interface}
  * C++ callers use fluid_power::calculatePump() with fluid_power::PumpInput, or
