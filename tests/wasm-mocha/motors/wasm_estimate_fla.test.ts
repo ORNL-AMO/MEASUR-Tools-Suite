@@ -42,7 +42,7 @@ describe('EstimateFLA WASM API', function () {
         assert.notProperty(output, 'delete');
     });
 
-    it('preserves energy-efficient and specified-efficiency full-load goldens', function () {
+    it('uses the 50 Hz two-pole fallback and preserves the 60 Hz specified-efficiency result', function () {
         const energyEfficient = moduleInstance.calculateEstimateFLA(
             makeInput({
                 motorRatedPower: 200,
@@ -62,12 +62,27 @@ describe('EstimateFLA WASM API', function () {
             })
         );
 
-        assert.closeTo(energyEfficient.estimatedFLA, 225.800612262395, 1e-9);
+        assert.closeTo(energyEfficient.estimatedFLA, 219.981424828252, 1e-9);
         assert.closeTo(specified.estimatedFLA, 227.288340026, 1e-8);
     });
 
     it('removes the legacy EstimateFLA runtime constructor', function () {
         assert.notProperty(moduleInstance, 'EstimateFLA');
+    });
+
+    it('uses the six-pole Premium FLA and anchors for 8, 10 and 12 poles at 50 Hz', function () {
+        const input = makeInput({
+            motorRatedPower: 100,
+            motorRpm: 980,
+            lineFrequency: moduleInstance.LineFrequency.FREQ50,
+            efficiencyClass: moduleInstance.MotorEfficiencyClass.PREMIUM,
+            ratedVoltage: 460
+        });
+        const sixPole = moduleInstance.calculateEstimateFLA(input);
+        assert.closeTo(sixPole.estimatedFLA, 118.4520959249, 1e-9);
+        for (const motorRpm of [740, 590, 490]) {
+            assert.deepEqual(moduleInstance.calculateEstimateFLA({ ...input, motorRpm }), sixPole);
+        }
     });
 
     it('preserves the premium full-load result and all six legacy anchors', function () {

@@ -12,44 +12,50 @@
  * @ref motor_shaft_power_calculator, which infers shaft output from an existing electrical measurement.
  *
  * @heading{Final Result and Interpretation}
- * Electrical demand is interpolated between the selected lower and upper modeled operating points:
- * @formula{optimal-motor-final-power; P_e=P_{e,1}+100(L-L_1)(P_{e,2}-P_{e,1})}
+ * Estimate electrical demand by interpolating between two trial points. If the required
+ * shaft output falls halfway between the trial outputs, the estimated demand is halfway
+ * between their electrical inputs.
+ * @formula{optimal-motor-final-power; P_e=P_{e,1}+a(P_{e,2}-P_{e,1})}
  * @symtable
  * @symrow{P_e; Estimated real electrical input; \kilo\watt}
  * @symrow{P_{e,1},P_{e,2}; Lower and upper trial electrical inputs; \kilo\watt}
- * @symrow{L,L_1; Interpolated and lower trial shaft-load fractions; \unitless}
- * @symrow{100; Retained reciprocal of the 0.01 load increment; \unitless}
+ * @symrow{a; Fraction of the shaft-output interval from the lower point to the target; \unitless}
  * @endsymtable
  *
  * For a representative 100 hp, 1780 rpm, 60 Hz ENERGY_EFFICIENT motor at 460 V nameplate and
- * operating voltage, a 75 hp shaft requirement produces approximately 58.831 kW electrical input.
- * This includes modeled motor losses. It excludes downstream drive and mover losses, which belong
- * in the upstream calculation of the shaft requirement. The returned efficiency, power factor and
- * load factor are fractions, not percentage points; current is in A. Electrical power and efficiency
- * are interpolated independently, so their product need not exactly reproduce the target shaft kW.
+ * operating voltage, a 75 hp shaft requirement produces approximately 58.83 kW electrical input.
+ * This includes modeled motor losses. Account for drive and mover losses when determining the
+ * required shaft output. The calculator reports current in amperes and efficiency, power factor
+ * and load as fractions. It interpolates electrical power and efficiency independently, so
+ * their product can differ slightly from the target shaft power between trial points.
  *
  * @heading{Inputs and Decision Path}
- * Supply all eight fields: rated shaft hp, nameplate rpm, line-frequency selection, efficiency class,
- * specified efficiency fraction, rated voltage, operating voltage, and required shaft hp. For SPECIFIED,
- * enter a fraction such as 0.93, not 93. Other efficiency classes ignore this value. There is no supplied
- * full-load-current input: this path uses the raw optimal-current model rather than the supplied-FLA
- * normalization used for an existing motor assessment.
+ * Enter the motor's rated shaft power, nameplate speed, line frequency, efficiency class,
+ * specified efficiency, rated voltage, operating voltage and required shaft power. For
+ * SPECIFIED, enter 0.93 for 93 percent efficiency. Other classes ignore this field.
+ * The motor current model provides the current curve without a full-load current input.
  *
- * The decision path is: convert the requirement to kW, evaluate trial shaft-load fractions, retain
- * the two points surrounding the stopping condition, interpolate load and electrical quantities,
- * then apply the retained current scaling and recompute power factor.
+ * 1. Divide the required shaft power by the rated shaft power to find the load fraction.
+ *    Convert the shaft requirement to kW for comparison with the trial outputs.
+ * 2. Evaluate the motor curves at successive 1 percent load intervals. At each loaded trial,
+ *    the power factor calculation uses the trial shaft output, so the modeled shaft power
+ *    equals the trial load fraction times the rated shaft power in kW.
+ * 3. Interpolate electrical input, efficiency and current between the selected points.
+ *    Scale the current to the nameplate voltage and calculate the final power factor.
  *
- * @heading{Convert the Required Shaft Output}
- * @formula{optimal-motor-target; P_{s,t}=c_{hp}H_t,\qquad c_{hp}=0.746}
+ * @heading{Required Shaft Output and Load}
+ * @formula{optimal-motor-target; P_{s,t}=c_{hp}H_t,\qquad c_{hp}=0.746,\qquad L=\frac{H_t}{H_r}}
  * @symtable
  * @symrow{P_{s,t}; Required mechanical shaft output; \kilo\watt}
  * @symrow{H_t; Supplied mechanical motor shaft requirement; \horsepower}
- * @symrow{c_{hp}; Retained horsepower conversion; \kilo\watt\per\horsepower}
+ * @symrow{H_r; Rated motor shaft power; \horsepower}
+ * @symrow{c_{hp}; Horsepower conversion; \kilo\watt\per\horsepower}
+ * @symrow{L; Required fraction of rated shaft load; \unitless}
  * @endsymtable
  *
  * @heading{Evaluate Trial Operating Points}
- * At each trial load, obtain raw current from motor_current::calculateOptimal(), which uses the
- * EstimateFLA anchors and retained curve fits. Apply the operating/nameplate voltage adjustment:
+ * At each trial load, adjust the current from @ref motor_current_calculator for the
+ * difference between operating and nameplate voltages.
  * @formula{optimal-motor-trial-current;
  *   r=\frac{V_f}{V_r},\qquad I_j=I_{raw,j}\left[(r-1)(1-2L_j)+1\right]
  * }
@@ -62,12 +68,11 @@
  * @symrow{j; Trial-point index; \unitless}
  * @endsymtable
  *
- * Obtain efficiency from @ref motor_efficiency_calculator, then power factor from
- * @ref motor_power_factor_calculator using that adjusted current and the operating voltage.
- * The no-load power-factor branch retains its own 460 V reference. These dependencies are evaluated
- * in that order; the trial current has not yet received the final reference/nameplate scaling.
+ * Use @ref motor_efficiency_calculator and @ref motor_power_factor_calculator to estimate
+ * electrical input and shaft output. At zero load, the motor draws power to cover losses
+ * even though shaft output is zero.
  * @formula{optimal-motor-trial-power;
- *   P_{e,j}=\frac{\sqrt{3}V_f I_j PF_j}{1000},\qquad P_{s,j}=P_{e,j}\eta_j
+ *   P_{e,j}=\frac{\sqrt{3}V_f I_j PF_j}{1000},\qquad P_{s,j}=P_{e,j}\eta_j=L_j c_{hp}H_r
  * }
  * @symtable
  * @symrow{P_{e,j}; Trial real electrical input; \kilo\watt}
@@ -76,45 +81,46 @@
  * @symrow{I_j; Field-adjusted trial line current; \ampere}
  * @symrow{PF_j; Modeled trial power factor; \unitless}
  * @symrow{\eta_j; Modeled trial efficiency fraction; \unitless}
+ * @symrow{L_j; Trial shaft-load fraction; \unitless}
+ * @symrow{c_{hp}; Horsepower conversion; \kilo\watt\per\horsepower}
+ * @symrow{H_r; Rated motor shaft power; \horsepower}
  * @symrow{j; Trial-point index; \unitless}
  * @symrow{\sqrt{3}; Balanced three-phase line-quantity factor; \unitless}
  * @symrow{1000; Watts per kilowatt; \watt\per\kilo\watt}
  * @endsymtable
  *
- * Trial load starts at zero and repeatedly adds 0.01. Stop when trial shaft kW strictly exceeds the
- * target or trial load is greater than 1.5. Equality continues the search. The preceding evaluated
- * point becomes the lower endpoint; before any trial, the lower endpoint is all zeroes. That initial
- * anchor is retained implementation behavior, not a claim that an unloaded motor draws zero current.
- * Repeated floating-point additions are retained, including their rounding near load boundaries.
+ * Start at zero load and increase the load fraction by 0.01 until trial shaft output exceeds
+ * the target or the trial load exceeds 1.5. Use this trial as the upper point and the previous
+ * trial as the lower point.
  *
  * @heading{Interpolate the Selected Pair}
  * @formula{optimal-motor-load;
- *   L=L_1+\frac{1}{100}\frac{P_{s,t}-P_{s,1}}{P_{s,2}-P_{s,1}}
+ *   a=\frac{P_{s,t}-P_{s,1}}{P_{s,2}-P_{s,1}},\qquad L=L_1+0.01a
  * }
  * @symtable
  * @symrow{L,L_1; Interpolated and lower trial shaft-load fractions; \unitless}
  * @symrow{P_{s,t}; Target shaft output; \kilo\watt}
  * @symrow{P_{s,1},P_{s,2}; Selected lower and upper trial shaft outputs; \kilo\watt}
- * @symrow{100; Retained reciprocal of the 0.01 load increment; \unitless}
+ * @symrow{a; Fraction of the shaft-output interval from the lower point to the target; \unitless}
+ * @symrow{0.01; Load increment between trials; \unitless}
  * @endsymtable
  *
- * Use the interpolated load in the final electrical-power formula above. Independently interpolate
- * efficiency and current; only current receives the final 460 V/nameplate-voltage scaling:
+ * Use the same fraction @math{a} in the electrical input equation above and in the equations
+ * for efficiency and current. Only current receives the final voltage adjustment.
  * @formula{optimal-motor-secondary-results;
- *   \eta=\eta_1+100(L-L_1)(\eta_2-\eta_1),\qquad
- *   I=\left[I_1+100(L-L_1)(I_2-I_1)\right]\frac{V_0}{V_r},\qquad V_0=460\ \mathrm{V}
+ *   \eta=\eta_1+a(\eta_2-\eta_1),\qquad
+ *   I=\left[I_1+a(I_2-I_1)\right]\frac{V_0}{V_r},\qquad V_0=460\ \mathrm{V}
  * }
  * @symtable
  * @symrow{\eta,\eta_1,\eta_2; Result and endpoint efficiency fractions; \unitless}
  * @symrow{I; Final operating current; \ampere}
  * @symrow{I_1,I_2; Field-adjusted trial endpoint currents; \ampere}
- * @symrow{L,L_1; Interpolated and lower trial shaft-load fractions; \unitless}
- * @symrow{V_0; Retained model reference voltage; \volt}
+ * @symrow{a; Fraction of the shaft-output interval from the lower point to the target; \unitless}
+ * @symrow{V_0; Model reference voltage; \volt}
  * @symrow{V_r; Nameplate line-to-line voltage; \volt}
- * @symrow{100; Retained reciprocal of the 0.01 load increment; \unitless}
  * @endsymtable
  *
- * Recompute the final power factor from the returned electrical power and scaled current:
+ * Calculate the final power factor from the electrical input and scaled current.
  * @formula{optimal-motor-final-pf; PF=\frac{P_e}{I V_f\sqrt{3}/1000}}
  * @symtable
  * @symrow{PF; Resulting real-to-apparent power ratio; \unitless}
@@ -131,35 +137,38 @@
  * The target is 75 hp times 0.746 kW/hp = 55.95 kW of mechanical output. The voltage ratio is one,
  * so the field-current multiplier and final reference-voltage multiplier are both one.
  *
- * The retained search selects trials near load 0.74 and 0.75; floating-point rounding makes the
- * upper shaft output strictly greater than the target. Interpolation gives load 0.7500000000000001,
- * one representable floating-point step above 0.75. Other results below are rounded for display.
- * Electrical input is 58.83 kW, efficiency is 0.9510, current is 87.47 A,
- * and power factor is 0.8442. The power-factor check uses 58.83 kW divided by
- * (87.47 A times 460 V times the square root of three / 1000), giving 0.8442.
- * The approximate difference between electrical input and required shaft output is 2.88 kW of
- * motor loss. Drive losses must already be included in the 75 hp requirement, before calling this method.
+ * The load is @math{75/100=0.75}. Electrical input is 58.83 kW, efficiency is 0.9510,
+ * current is 87.47 A and power factor is 0.8442. Check the power factor using
+ * @math{58.83/(87.47\times460\times\sqrt{3}/1000)\approx0.8442}.
+ * The difference between electrical input and shaft output is about 2.88 kW of motor loss.
+ *
+ * @heading{Worked Example: Between Trial Points}
+ * For the same motor at 30.5 hp, the load fraction is 0.305. The target lies halfway between
+ * the 30 and 31 hp trials, so @math{a=0.5}. Their electrical inputs are about 24.088 and
+ * 24.856 kW. The estimated demand is @math{24.088+0.5(24.856-24.088)=24.472} kW.
  *
  * @heading{Assumptions, Boundaries and Provenance}
- * The electrical relationship assumes balanced three-phase line quantities. For meaningful use,
- * supply physically appropriate positive motor ratings and voltages, with a positive efficiency
- * fraction for SPECIFIED. PREMIUM current modeling supports 2-, 4-, and 6-pole motors. See
- * @ref motor_current_calculator and @ref estimate_fla_calculator for empirical model restrictions.
+ * The model assumes balanced three-phase power. For Premium motors with eight or more poles,
+ * the current estimate uses the six-pole curve as described in @ref estimate_fla_calculator.
  *
- * There is no numerical validation, fallback or output clamping. The search limit is not a
- * continuous-duty rating, and the final load may extrapolate beyond 1.5. The current model itself
- * caps its evaluation above 1.5; the composite search and other dependencies retain their own behavior.
- * Zero target retains modeled no-load electrical demand. Negative targets can terminate at the first
- * trial and yield infinities/NaNs from a degenerate bracket; zero voltages can also yield nonfinite
- * results. Negative specified efficiency for SPECIFIED propagates the dependency exception.
- * Do not interpret extrapolated or nonfinite results as feasible equipment operation or use this
- * model in place of measured performance or manufacturer limits for equipment selection.
+ * - Callers must check that rated power, nameplate speed and both voltages are positive and
+ *   the shaft requirement is nonnegative. For SPECIFIED, use an efficiency greater than zero
+ *   and at most one. The Suite does not enforce all these limits. Invalid inputs can produce
+ *   nonfinite results. A negative efficiency for SPECIFIED raises an error in the efficiency model.
+ * - A zero shaft requirement gives the modeled no-load demand, about 1.27 kW for the example motor.
+ * - The search limit of 150 percent of rated power does not cap the result. Higher targets
+ *   extrapolate from the last two trials. For example, a 200 hp requirement on the 100 hp
+ *   motor gives a load of 2.0. Electrical input times efficiency gives about 147.2 kW,
+ *   short of the 149.2 kW target. Do not use extrapolated values to establish motor capability.
+ *   Consult the manufacturer's operating limits.
  *
- * The historical sources of the empirical curves and voltage adjustments are unverified.
- * The model does not establish independent engineering validation of those assumptions.
+ * [MEASUR Motor Performance help](https://measur.ornl.gov/calculators/motor-performance)
+ * describes the efficiency and current curves as fits to commercially available motors
+ * and motors in the original MotorMaster database. The 0.01 load step and voltage adjustments
+ * are MEASUR model choices.
  *
  * @heading{Calculation Interface}
  * C++ callers use optimal_motor_power::calculate(Input), supplying required shaft power in hp.
  * WebAssembly callers use calculateOptimalMotorPower with OptimalMotorPowerInput and
- * OptimalMotorPowerResult plain objects; neither requires delete().
+ * OptimalMotorPowerResult plain objects. Neither requires delete().
  */

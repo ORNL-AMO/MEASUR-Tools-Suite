@@ -38,6 +38,7 @@ describe('Motor Power Factor', function () {
     });
 
     // Captured from fully initialized native MotorPowerFactor inputs at base 2714873.
+    // Near-zero expectations use the supplied line voltage for apparent power (#211).
     // Frequency index, rpm, class index, specified efficiency, hp, load, A, efficiency, V, PF.
     const goldens: ReadonlyArray<readonly [number, number, number, number, number,
         number, number, number, number, number]> = [
@@ -47,8 +48,8 @@ describe('Motor Power Factor', function () {
         [0, 1780, 1, 0, 100, 1, 100, 0.95, 230, 1.9711821547618342],
         [0, 1780, 1, 0, 100, 1.5, 150, 0.95, 2300, 0.19711821547618347],
         [0, 1780, 1, 0, 100, 0, 30, 0, 460, 0.05316004605572918],
-        [0, 1780, 1, 0, 100, 0.000999, 30, 0.9, 230, 0.05316004605572918],
-        [0, 1780, 1, 0, 100, -0.000999, 30, 0.9, 400, 0.05316004605572918],
+        [0, 1780, 1, 0, 100, 0.000999, 30, 0.9, 230, 0.10632009211145836],
+        [0, 1780, 1, 0, 100, -0.000999, 30, 0.9, 400, 0.06113405296408856],
         [0, 1780, 1, 0, 100, 0.001, 30, 0.9, 460, 0.0034678204574513758],
         [0, 1780, 1, 0, 100, -0.001, 30, 0.9, 460, -0.0034678204574513758],
         [0, 1780, 1, 0, 100, 0.001001, 30, 0.9, 460, 0.0034712882779088265],
@@ -56,9 +57,9 @@ describe('Motor Power Factor', function () {
         [0, 1780, 0, 0, 100, 0, 30, 0, 460, 0.09068480088410688],
         [0, 1780, 2, 0, 100, 0, 30, 0, 460, 0.05031025820280281],
         [0, 1780, 3, 0.95, 100, 0, 30, 0, 460, 0.05274198840502102],
-        [1, 1450, 1, 0, 100, 0, 30, 0, 400, 0.05316004605572918],
-        [1, 1450, 3, 0.95, 150, 0, 50, 0, 230, 0.04711383388030136],
-        [0, 1780, 1, 0, 100, 0, 30, 0.8, 0, 0.05316004605572918],
+        [1, 1450, 1, 0, 100, 0, 30, 0, 400, 0.06113405296408856],
+        [1, 1450, 3, 0.95, 150, 0, 50, 0, 230, 0.09422766776060272],
+        [0, 1780, 1, 0, 100, 0, 30, 0.8, 0, Infinity],
         [0, 1780, 1, 0, 100, 0, -30, 0, 460, -0.05316004605572918],
         [0, 1780, 1, 0, 100, 0.75, -100, 0.9, 460, -0.7802596029265596],
         [0, 1780, 1, 0, 100, -0.75, 100, 0.9, 460, -0.7802596029265596],
@@ -106,11 +107,13 @@ describe('Motor Power Factor', function () {
         assert.notProperty(data, 'delete');
     });
 
-    it('ignores supplied voltage and operating efficiency only in the near-zero branch', function () {
-        const nearZero: MotorPowerFactorInput = { ...input(), loadFactor: 0, motorCurrent: 30 };
-        const expected = moduleInstance.calculateMotorPowerFactor(nearZero);
-        assert.strictEqual(moduleInstance.calculateMotorPowerFactor({ ...nearZero,
-            ratedVoltage: 2300, motorEfficiency: NaN }), expected);
+    it('uses supplied voltage in both paths and ignores operating efficiency near zero', function () {
+        const nearZero = { ...input(), loadFactor: 0, motorCurrent: 30, motorEfficiency: NaN };
+        for (const ratedVoltage of [230, 400, 460, 2300]) {
+            const pf = moduleInstance.calculateMotorPowerFactor({ ...nearZero, ratedVoltage });
+            const powerKw = Math.sqrt(3) * ratedVoltage * nearZero.motorCurrent * pf / 1000;
+            assert.closeTo(powerKw, 1.270647429676897, 1e-12);
+        }
         const loaded = input();
         assert.approximately(moduleInstance.calculateMotorPowerFactor({ ...loaded, ratedVoltage: 230 }),
             moduleInstance.calculateMotorPowerFactor(loaded) * 2, 1e-12);

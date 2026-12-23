@@ -53,8 +53,8 @@ double adjustPowerFactorForVoltage(const OperatingPoint& point, double voltage_r
     return point.power_factor / ((((voltage_ratio - 1) * (-2 * point.load_factor + 1)) + 1) * voltage_ratio);
 }
 
-double adjustCurrentForVoltage(const OperatingPoint& point, double voltage_ratio) {
-    return ((voltage_ratio - 1) * (1 - 2 * point.load_factor) + 1) * point.current;
+double adjustCurrentForVoltage(double current, double load_factor, double voltage_ratio) {
+    return ((voltage_ratio - 1) * (1 - 2 * load_factor) + 1) * current;
 }
 
 Result calculateFromPower(const Input& input) {
@@ -90,26 +90,38 @@ Result calculateFromPower(const Input& input) {
 }
 
 Result calculateFromCurrent(const Input& input) {
+    const double voltage_ratio = input.field_voltage / input.rated_voltage;
+    const auto no_load_current = calculateCurrentAtLoad(input, 0.0);
+    if (input.field_current <= voltage_ratio * no_load_current.current) {
+        const auto no_load = calculateOperatingPoint(input, 0.0, no_load_current);
+        const double power_factor = adjustPowerFactorForVoltage(no_load, voltage_ratio);
+        const double power = motor_power::calculate(input.field_voltage, input.field_current, power_factor);
+        return {0.0, input.field_current, power_factor, 0.0, power, no_load.estimated_fla, 0.0};
+    }
+
+    // At reduced voltage a positive load can draw less than the nameplate-voltage no-load current.
+    // Only this interval needs a voltage-adjusted search to find a nonnegative pair.
+    const bool search_adjusted = input.field_current < no_load_current.current;
     motor_current::Result upper_current = {};
-    double trial_load = 0.00;
+    double trial_load = kLoadIncrement;
     while (true) {
         upper_current = calculateCurrentAtLoad(input, trial_load);
-        if (upper_current.current > input.field_current || trial_load > kMaximumSearchLoad) {
+        const double trial_current = search_adjusted
+            ? adjustCurrentForVoltage(upper_current.current, trial_load, voltage_ratio)
+            : upper_current.current;
+        if (trial_current > input.field_current || trial_load > kMaximumSearchLoad) {
             break;
         }
         trial_load += kLoadIncrement;
     }
     const auto upper = calculateOperatingPoint(input, trial_load, upper_current);
 
-    // Subtract from the accumulated trial load; the first bracket can start at negative load.
     trial_load -= kLoadIncrement;
-    const auto lower_current = calculateCurrentAtLoad(input, trial_load);
+    const auto lower_current = trial_load == 0.0 ? no_load_current : calculateCurrentAtLoad(input, trial_load);
     const auto lower = calculateOperatingPoint(input, trial_load, lower_current);
 
-    // Select the pair using unadjusted current, then apply the retained voltage correction.
-    const double voltage_ratio = input.field_voltage / input.rated_voltage;
-    const double lower_adjusted_current = adjustCurrentForVoltage(lower, voltage_ratio);
-    const double upper_adjusted_current = adjustCurrentForVoltage(upper, voltage_ratio);
+    const double lower_adjusted_current = adjustCurrentForVoltage(lower.current, lower.load_factor, voltage_ratio);
+    const double upper_adjusted_current = adjustCurrentForVoltage(upper.current, upper.load_factor, voltage_ratio);
     const double modeled_current_difference = upper_adjusted_current - lower_adjusted_current;
     const double measured_current_difference = input.field_current - lower_adjusted_current;
     const double load_factor = lower.load_factor +

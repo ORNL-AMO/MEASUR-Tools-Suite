@@ -36,8 +36,8 @@ struct Result {
  * @return Delivered shaft power in hp and drive efficiency as a dimensionless fraction.
  * @details Direct drive returns the supplied power and efficiency 1. SPECIFIED uses the supplied
  * efficiency fraction; other drives use the retained empirical belt-loss curves. No validation,
- * defaults or clamping are applied. Signed and nonfinite arithmetic is retained, including NaN
- * belt-drive efficiency at zero motor shaft power. This is a forward drive-loss calculation,
+ * defaults or clamping are applied. At zero motor shaft power, belt drives return zero delivered
+ * power and the curve's transmission factor as efficiency. This is a forward drive-loss calculation,
  * distinct from the reverse-direction @ref optimal_motor_shaft_power_calculator calculation.
  * @see @ref mover_shaft_power_calculator for formulas, worked examples and interpretation limits.
  */

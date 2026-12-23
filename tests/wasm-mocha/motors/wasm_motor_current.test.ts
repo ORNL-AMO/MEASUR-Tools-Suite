@@ -126,9 +126,9 @@ describe('MotorCurrent stateless WASM API', function () {
             {
                 input: makeInput({ motorRatedPower: 200, motorRpm: 1780, loadFactor: 0.83, ratedVoltage: 2300, lineFrequency: moduleInstance.LineFrequency.FREQ50 }),
                 fullLoadAmps: 250,
-                current: 209.68742444056252,
-                optimal: 189.39019528960176,
-                estimatedFLA: 45.160122452478994
+                current: 209.1017803999994,
+                optimal: 183.99403034606675,
+                estimatedFLA: 43.996284965650339
             },
             {
                 input: makeInput({ motorRatedPower: 200, motorRpm: 1780, specifiedEfficiency: 0.95, loadFactor: 0.83, ratedVoltage: 230, efficiencyClass: moduleInstance.MotorEfficiencyClass.SPECIFIED }),
@@ -172,6 +172,14 @@ describe('MotorCurrent stateless WASM API', function () {
             assert.closeTo(output.estimatedFLA, golden.estimatedFLA, 1e-9);
             assert.closeTo(moduleInstance.calculateOptimalMotorCurrent(golden.input), golden.optimal, 1e-8);
         }
+    });
+
+    it('uses the six-pole curve for both current paths on an eight-pole Premium motor', function () {
+        const input = makeInput({ motorRpm: 880, efficiencyClass: moduleInstance.MotorEfficiencyClass.PREMIUM });
+        const result = moduleInstance.calculateMotorCurrent(input, 113.8);
+        assert.closeTo(result.estimatedFLA, 118.4520959249, 1e-9);
+        assert.closeTo(result.current, 47.4701163914, 1e-9);
+        assert.closeTo(moduleInstance.calculateOptimalMotorCurrent(input), 49.4106746955, 1e-9);
     });
 
     it('has no retained load or FLA state and does not modify input', function () {

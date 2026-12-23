@@ -20,7 +20,7 @@ struct Input {
     double motor_rated_power;                 ///< Nameplate shaft power @unitb{\horsepower}.
     double motor_rpm;                         ///< Nameplate speed @unitb{\revolution\per\minute}.
     Motor::LineFrequency line_frequency;      ///< Nominal electrical line-frequency selection.
-    Motor::EfficiencyClass efficiency_class;  ///< Efficiency model; PREMIUM current model supports 2/4/6 poles.
+    Motor::EfficiencyClass efficiency_class;  ///< PREMIUM uses the six-pole current model above six poles.
     double specified_efficiency;              ///< Efficiency fraction @unitb{\unitless}; used for SPECIFIED only.
     double rated_voltage;                     ///< Nameplate line-to-line voltage @unitb{\volt}.
     double field_voltage;                     ///< Operating line-to-line voltage @unitb{\volt}.

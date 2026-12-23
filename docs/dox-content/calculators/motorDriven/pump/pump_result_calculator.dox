@@ -1,11 +1,11 @@
 /**
  * @defgroup pump_result_calculator Pump Result Calculator
  * @ingroup pumping_system_assessments
- * @brief Teaches how measured or proposed pump-system conditions become performance, energy, and cost results.
+ * @brief Calculates pump-system performance, annual energy use and electricity cost for one operating condition.
  * @details
  * A pumping system moves energy through a sequence of real components. Electricity enters the motor,
  * the motor converts part of that input to shaft power, the drive transmits part of the shaft power to
- * the pump, and the pump converts part of its shaft power to useful hydraulic power in the fluid:
+ * the pump, and the pump converts part of its shaft power to useful hydraulic power in the fluid.
  *
  * @formula{pump-result-energy-path;
  *   P_e \xrightarrow{\eta_m} P_{m,s}
@@ -13,9 +13,9 @@
  *       \xrightarrow{\eta_p} P_h
  * }
  * @symtable
- * @symrow{P_e; Motor electrical input power; \kilo\watt}
- * @symrow{\eta_m; Motor efficiency; \unitless}
- * @symrow{P_{m,s}; Motor shaft output power; \horsepower}
+ * @symrow{P_e; Electrical input power to the motor; \kilo\watt}
+ * @symrow{\eta_m; Efficiency of the motor; \unitless}
+ * @symrow{P_{m,s}; Shaft power delivered by the motor; \horsepower}
  * @symrow{\eta_d; Drive efficiency; \unitless}
  * @symrow{P_{p,s}; Pump shaft input power; \horsepower}
  * @symrow{\eta_p; Pump hydraulic efficiency; \unitless}
@@ -23,24 +23,26 @@
  * @endsymtable
  *
  * The existing-condition calculation follows this path from left to right. It begins with measured
- * motor power or current, estimates motor loading, and then determines how much hydraulic power is
- * produced. The modified-condition calculation works from right to left. It begins with the hydraulic
- * duty and a proposed pump efficiency, determines the required pump and motor shaft powers, and then
+ * motor power or current and estimates the power reaching the pump shaft. It then compares that
+ * power with the hydraulic duty to calculate pump efficiency. The modified-condition calculation
+ * works from right to left. It begins with the hydraulic duty and a proposed pump efficiency,
+ * determines the required pump and motor shaft powers, and then
  * estimates the electrical input required by the motor.
  *
  * @heading{What the Assessment Determines}
  * Use the existing calculation when field measurements describe the pump as it operates today. Use the
  * modified calculation to evaluate the same hydraulic duty with a proposed pump efficiency, drive, or
- * motor selection. Each calculation reports one operating condition. Comparing two results is the
- * responsibility of the assessment application; this module does not calculate annual savings or an
- * optimization rating.
+ * motor selection. Compare the two results to estimate annual savings.
  *
- * The final result includes pump, drive, and motor efficiencies; motor and pump shaft powers; motor
- * current, power factor, and electric power; motor load factor; annual energy; and annual electricity
- * cost. Efficiencies and load factor are returned as fractions: for example, 0.80 means 80 percent.
+ * Both results report pump, drive and motor efficiencies, shaft power at the motor and pump,
+ * motor current, power factor, electrical input power, load factor, annual energy and annual cost.
+ * Both also return the motor's rated power in hp as entered. The existing result includes an
+ * estimate of full-load current (FLA) in A. The modified result sets this field to zero because
+ * it does not estimate FLA. The operating current is a separate result.
  *
  * @heading{Choose the Calculation Path}
- * Three decisions determine the path through the calculation.
+ * Choose the condition, pump type and drive. For an existing condition, also select the motor
+ * measurement used to estimate load.
  *
  * | Decision | Choice | Meaning in the calculation |
  * |---|---|---|
@@ -50,17 +52,20 @@
  * | Existing load estimate | Measured current | Match the voltage-adjusted motor model to measured current. |
  * | Pump type | Rotodynamic | Calculate hydraulic power from flow, head, and specific gravity. |
  * | Pump type | Positive displacement | Calculate hydraulic power from flow and differential pressure. Head and specific gravity are not used. |
- * | Drive | Direct | Motor and pump shaft powers are equal. |
+ * | Drive | Direct | The motor and pump shaft powers are equal. |
  * | Drive | Specified | Use the entered drive-efficiency fraction. |
  * | Drive | V-belt, notched V-belt, or synchronous belt | Estimate drive loss from empirical power-dependent curves. |
  *
- * @heading{Existing Condition: Start with the Motor Measurement}
- * The motor model develops current, efficiency, power factor, and input-power values at one-percent
- * load intervals. The search begins at one-percent load for the measured-power method and at zero load
- * for the measured-current method. It brackets the measurement between two modeled points and linearly
- * interpolates the load factor and motor quantities.
+ * @heading{Existing Condition from Measured Power or Current}
+ * The @ref motor_shaft_power_calculator "Motor Shaft Power Calculator" estimates the operating
+ * point from measured power or current. At or below the modeled no-load current at operating
+ * voltage, the current method reports zero shaft power and uses the no-load power factor to
+ * estimate electrical input. Pump efficiency is undefined at zero shaft power.
  *
- * If @math{X} is either modeled motor power or voltage-adjusted current, the interpolated load factor is:
+ * For higher currents and for the measured-power method, the model uses two points one percent
+ * of rated load apart to interpolate the load factor and motor quantities.
+ *
+ * Use modeled motor power or voltage-adjusted current for @math{X} to interpolate the load factor.
  * @formula{pump-result-existing-load-interpolation;
  *   L=L_1+0.01\frac{X_{meas}-X_1}{X_2-X_1}
  * }
@@ -77,12 +82,10 @@
  * @endsymtable
  *
  * The same interpolation fraction is applied to motor efficiency and the other modeled quantities.
- * The search is bounded by the motor model's 150-percent-load region. Values beyond that region are not
- * a substitute for equipment validation; they indicate that the measurement and selected nameplate data
- * should be reviewed.
+ * If the search reaches 150% load, check the measurements and the motor nameplate data.
  *
- * For the current method, modeled current is adjusted for the difference between field and nameplate
- * voltage before interpolation:
+ * For the current method, adjust modeled current for the difference between field and nameplate
+ * voltage before interpolation.
  * @formula{pump-result-existing-voltage-current;
  *   I_{adj}=I\left[\left(\frac{V_f}{V_r}-1\right)(1-2L)+1\right]
  * }
@@ -90,18 +93,18 @@
  * @symrow{I_{adj}; Voltage-adjusted modeled current; \ampere}
  * @symrow{I; Modeled current at the selected load point; \ampere}
  * @symrow{V_f; Measured field voltage; \volt}
- * @symrow{V_r; Motor nameplate voltage; \volt}
- * @symrow{L; Motor load factor at the modeled point; \unitless}
+ * @symrow{V_r; Rated voltage on the motor nameplate; \volt}
+ * @symrow{L; Fraction of rated motor load at the modeled point; \unitless}
  * @endsymtable
  *
- * Once electric input power and motor efficiency are known, motor shaft power is:
+ * Multiply electrical input power by motor efficiency and convert the result to shaft horsepower.
  * @formula{pump-result-existing-motor-shaft;
  *   P_{m,s}=\frac{P_e\eta_m}{k_{hp}}
  * }
  * @symtable
- * @symrow{P_{m,s}; Motor shaft output power; \horsepower}
- * @symrow{P_e; Motor electrical input power; \kilo\watt}
- * @symrow{\eta_m; Motor efficiency; \unitless}
+ * @symrow{P_{m,s}; Shaft power delivered by the motor; \horsepower}
+ * @symrow{P_e; Electrical input power to the motor; \kilo\watt}
+ * @symrow{\eta_m; Efficiency of the motor; \unitless}
  * @symrow{k_{hp}; Rounded mechanical horsepower conversion, 0.746; \kilo\watt\per\horsepower}
  * @endsymtable
  *
@@ -109,19 +112,19 @@
  * The @ref mover_shaft_power_calculator "Mover Shaft Power Calculator" explains the forward
  * drive-loss model, belt selection, worked examples and arithmetic limits in detail.
  * A direct drive has @math{\eta_d=1}. For a specified drive, the entered efficiency is used directly.
- * Existing shaft power moves from the motor toward the pump:
+ * For the existing condition, multiply motor shaft power by drive efficiency to get pump shaft power.
  * @formula{pump-result-existing-drive;
  *   P_{p,s}=P_{m,s}\eta_d
  * }
  * @symtable
  * @symrow{P_{p,s}; Pump shaft input power; \horsepower}
- * @symrow{P_{m,s}; Motor shaft output power; \horsepower}
+ * @symrow{P_{m,s}; Shaft power delivered by the motor; \horsepower}
  * @symrow{\eta_d; Drive efficiency; \unitless}
  * @endsymtable
  *
  * The @ref optimal_motor_shaft_power_calculator "Optimal Motor Shaft Power Calculator" explains
  * the reverse drive-loss model. Modified shaft power moves in the opposite direction because the
- * required pump shaft power is known:
+ * required pump shaft power is known.
  * @formula{pump-result-modified-drive;
  *   P_{m,s}=\frac{P_{p,s}}{\eta_d}
  * }
@@ -131,35 +134,43 @@
  * @symrow{\eta_d; Drive efficiency; \unitless}
  * @endsymtable
  *
- * Belt-drive efficiency is power-dependent. For an existing standard V-belt, the fractional loss is:
+ * Belt-drive efficiency depends on shaft power. For an existing standard V-belt, the loss is
+ * expressed as a fraction of motor shaft power.
  * @formula{pump-result-existing-v-belt-loss;
  *   B_o(P)=\frac{0.68759e^{-0.019791P}+3.7558e^{-0.21507P}+3.9963}{100}
  * }
  * @symtable
  * @symrow{B_o; Existing V-belt output-loss fraction; \unitless}
- * @symrow{P; Motor shaft power supplied to the drive; \horsepower}
- * @symrow{0.68759,3.7558,3.9963; Empirical fit coefficients; \unitless}
+ * @symrow{P; Shaft power supplied to the drive by the motor; \horsepower}
+ * @symrow{0.68759,3.7558,3.9963; Loss coefficients in percentage points; \percent}
  * @symrow{0.019791,0.21507; Empirical exponential coefficients; \per\horsepower}
+ * @symrow{100; Percentage points per unit fraction; \unitless}
  * @endsymtable
  *
- * The notched V-belt uses five-sevenths of this loss, and the synchronous belt uses two-sevenths.
- * The modified calculation uses a corresponding input-power loss curve:
+ * For the existing condition, @math{\eta_d=1-B_o}. The modified calculation instead expresses
+ * the additional power required by a standard V-belt as a fraction of pump shaft power.
  * @formula{pump-result-modified-v-belt-loss;
  *   B_i(P)=\frac{0.7489574e^{-0.02067997P}+4.136368e^{-0.226025P}+4.162707}{100}
  * }
  * @symtable
  * @symrow{B_i; Modified V-belt input-loss fraction relative to pump shaft power; \unitless}
  * @symrow{P; Required pump shaft power; \horsepower}
- * @symrow{0.7489574,4.136368,4.162707; Empirical fit coefficients; \unitless}
+ * @symrow{0.7489574,4.136368,4.162707; Loss coefficients in percentage points; \percent}
  * @symrow{0.02067997,0.226025; Empirical exponential coefficients; \per\horsepower}
+ * @symrow{100; Percentage points per unit fraction; \unitless}
  * @endsymtable
  *
- * In that direction, @math{P_{m,s}=P_{p,s}(1+B_i)} and @math{\eta_d=1/(1+B_i)}. The
- * exact historical derivation of the retained belt coefficients is not recorded in the repository.
- * They are preserved as regression-tested implementation constants rather than assigned an inferred source.
+ * For the modified condition, @math{P_{m,s}=P_{p,s}(1+B_i)} and @math{\eta_d=1/(1+B_i)}.
+ * In both belt curves, dividing by 100 converts percentage points to a loss fraction. For a
+ * notched V-belt, multiply the corresponding loss fraction by @math{5/7}. For a synchronous
+ * belt, multiply it by @math{2/7}. Apply these factors before calculating drive efficiency.
  *
- * @heading{Hydraulic Power: Two Pump Models}
- * Rotodynamic pumps express hydraulic duty with flow, head, and specific gravity:
+ * The Mover Shaft Power model attributes the forward V-belt curve to AMCA 203-90 Appendix L.
+ * The reverse curve uses a separate fit. Both models use the relative belt losses from the
+ * Belt Drive Tip Sheet.
+ *
+ * @heading{Hydraulic Power by Pump Type}
+ * Rotodynamic pumps express hydraulic duty with flow, head and specific gravity.
  * @formula{pump-result-rotodynamic-hydraulic-power;
  *   P_h=\frac{QHSG}{3961.38}
  * }
@@ -172,7 +183,7 @@
  * @endsymtable
  *
  * Positive-displacement pumps use differential pressure instead. Head and specific gravity do not enter
- * this branch because the entered pressure rise already describes the pressure energy added to the fluid:
+ * this branch because the entered pressure rise already describes the pressure energy added to the fluid.
  * @formula{pump-result-positive-displacement-hydraulic-power;
  *   P_h=\frac{Q\Delta p}{1714.231}
  * }
@@ -183,7 +194,7 @@
  * @symrow{1714.231; U.S. customary flow-pressure horsepower divisor; \gallon\psi\per\minute\per\horsepower}
  * @endsymtable
  *
- * Existing pump efficiency is the useful hydraulic power divided by measured pump shaft power:
+ * Divide hydraulic power by the estimated pump shaft power to get the existing pump efficiency.
  * @formula{pump-result-existing-pump-efficiency;
  *   \eta_p=\frac{P_h}{P_{p,s}}
  * }
@@ -193,7 +204,8 @@
  * @symrow{P_{p,s}; Existing pump shaft input power; \horsepower}
  * @endsymtable
  *
- * For a modified condition, the proposed efficiency is an input and the required pump shaft power is:
+ * For a modified condition, divide hydraulic power by the proposed efficiency to get the required
+ * pump shaft power.
  * @formula{pump-result-modified-pump-shaft;
  *   P_{p,s}=\frac{P_h}{\eta_p}
  * }
@@ -203,43 +215,43 @@
  * @symrow{\eta_p; Proposed pump hydraulic efficiency; \unitless}
  * @endsymtable
  *
- * @heading{Modified Condition: Resolve Motor Electrical Input}
+ * @heading{Electrical Input for the Modified Condition}
  * The modified calculation converts the required motor shaft power to kilowatts and searches the motor
  * performance model in one-percent load increments. At each point it estimates current, efficiency,
  * power factor, and electric power. It brackets the required shaft power and uses the same linear
  * interpolation principle introduced in the existing-condition load estimate above.
  *
- * Three-phase motor input power is related to voltage, current, and power factor by:
+ * At each trial load, voltage, current and power factor determine three-phase motor input power.
  * @formula{pump-result-three-phase-power;
  *   P_e=\frac{\sqrt{3}V I PF}{1000}
  * }
  * @symtable
  * @symrow{P_e; Three-phase motor electrical input power; \kilo\watt}
  * @symrow{V; Operating line voltage; \volt}
- * @symrow{I; Motor line current; \ampere}
- * @symrow{PF; Motor power factor; \unitless}
+ * @symrow{I; Line current drawn by the motor; \ampere}
+ * @symrow{PF; Power factor of the motor; \unitless}
  * @symrow{1000; Watts per kilowatt conversion; \watt\per\kilowatt}
  * @endsymtable
  *
- * The motor curves depend on rated power, speed, line frequency, and efficiency class. A specified motor
- * efficiency is used only when the specified class is selected. The curve coefficients are inherited
- * from the established PSAT implementation and protected by regression tests; their complete historical
- * derivation is not available in the repository.
+ * The motor curves depend on rated power, speed, line frequency and efficiency class. Only the
+ * Specified class uses the entered motor efficiency. MEASUR's PSAT help describes the motor
+ * current and efficiency curves as fits to commercially available motors and motors in the
+ * original MotorMaster database.
  *
  * @heading{Annual Energy and Cost}
- * Both paths convert operating electric power to annual energy in megawatt-hours:
+ * Both paths convert operating electric power to annual energy in megawatt-hours.
  * @formula{pump-result-annual-energy;
  *   E_{annual}=\frac{P_e t}{1000}
  * }
  * @symtable
  * @symrow{E_{annual}; Annual electrical energy use; \mega\watt\hour\per\year}
- * @symrow{P_e; Motor electrical input power; \kilo\watt}
+ * @symrow{P_e; Electrical input power to the motor; \kilo\watt}
  * @symrow{t; Annual operating time; \hour\per\year}
  * @symrow{1000; Kilowatt-hours per megawatt-hour; \kilo\watt\hour\per\mega\watt\hour}
  * @endsymtable
  *
  * Multiplying megawatt-hours by an electricity rate in dollars per kilowatt-hour gives a numerical
- * result in thousands of dollars per year:
+ * result in thousands of dollars per year.
  * @formula{pump-result-annual-cost;
  *   C_{annual}=E_{annual}c_e
  * }
@@ -251,22 +263,28 @@
  *
  * @heading{Worked Rotodynamic Example}
  * Consider a direct-driven pump moving 1,840 gpm at 174.85 ft of head with specific gravity 1.0.
- * The existing motor is rated 200 hp at 1,780 RPM and 460 V. Measured input is 80 kW at 480 V,
- * and the system operates 8,760 hours per year at $0.05/kWh. Results are rounded for display;
- * annual energy and cost use unrounded intermediate power.
+ * Both conditions use a 200 hp, 1,780 rpm, 60 Hz motor rated at 460 V and operating at 480 V.
+ * Select the SPECIFIED motor efficiency class and enter 0.95. The system runs 8,760 hours per
+ * year at $0.05/kWh. Annual energy and cost use unrounded power values.
  *
- * The rotodynamic hydraulic-power equation gives 81.22 hp of hydraulic power.
- * The measured-power motor model gives 101.19 hp at the motor shaft. With a direct drive, pump
- * shaft power is also 101.19 hp. Dividing hydraulic power by pump shaft power
- * therefore gives an existing pump efficiency of 0.8026, or 80.26 percent. Existing annual
- * energy is 700.8 MWh/year and annual cost is 35.04 thousand dollars/year.
+ * **Existing condition.** Enter 225 A for the nameplate full-load current and select POWER
+ * to estimate load from a measured electrical input of 80 kW. The model independently estimates
+ * FLA at 227.29 A. The motor delivers 101.19 hp to the direct-driven pump. The hydraulic duty
+ * requires 81.22 hp, so the existing pump efficiency is @math{81.22/101.19\approx0.8026}, or 80.26%.
  *
- * If the proposed pump efficiency is 0.80, the modified calculation requires 101.52 hp at the
- * pump and motor shafts. The motor model resolves this to 80.26 kW, 94.37-percent motor
- * efficiency, 126.59 A, and a 0.7626 power factor. The modified annual result is 703.04 MWh/year
- * and 35.15 thousand dollars/year. In this example, the proposed pump efficiency is slightly lower
- * than the calculated existing efficiency, so energy use increases. A modification is not inherently
- * an improvement; the two results must be interpreted together.
+ * **Modified condition.** Enter a proposed pump efficiency of 0.80. The pump now requires
+ * 101.52 hp at its shaft. The motor operates at 94.37% efficiency and a power factor of 0.7626.
+ * It draws 126.59 A even though the modified result reports zero in the estimated FLA field.
+ *
+ * | Result | Existing | Modified |
+ * |---|---:|---:|
+ * | Pump efficiency | 80.26% | 80.00% |
+ * | Electrical input (kW) | 80.00 | 80.26 |
+ * | Annual energy (MWh/year) | 700.80 | 703.04 |
+ * | Annual cost (thousand dollars/year) | 35.04 | 35.15 |
+ *
+ * The proposed pump efficiency is slightly lower at the same duty. The modification therefore
+ * increases annual energy use by 2.24 MWh and annual electricity cost by about $112.
  *
  * @heading{Worked Positive-Displacement Example}
  * Consider a positive-displacement pump delivering 100 gpm across 50 psi with a proposed efficiency
@@ -279,20 +297,39 @@
  * rotodynamic modified case.
  *
  * @heading{Interpreting and Comparing Results}
- * - Efficiencies, power factor, and load factor are fractions in the calculation API, not percentage points.
- * - Motor shaft power is upstream of the drive; pump shaft power is downstream of the drive.
+ * **Check the field measurements if the existing pump efficiency exceeds 100%.** In the example
+ * above, changing only the measured input from 80 to 40 kW reduces pump shaft power to 49.53 hp.
+ * The same flow and head still require 81.22 hp of hydraulic power. The calculator returns
+ * @math{81.22/49.53\approx1.64}, or 164%. This is physically impossible. Verify that the motor
+ * measurements, flow and head describe the same operating point and use the expected units.
+ *
+ * **Check inputs before comparing conditions.** The calculator does not enforce these limits.
+ *
+ * - Enter positive flow and annual operating hours and a nonnegative electricity rate.
+ * - For a rotodynamic pump, use positive head and specific gravity. For a positive-displacement
+ *   pump, use a positive differential pressure.
+ * - Enter the proposed pump efficiency and any specified drive or motor efficiency as fractions
+ *   greater than zero and at most one. For example, enter 0.80 for 80%. Zero efficiency can
+ *   lead to division by zero.
+ * - Check the motor inputs against @ref motor_shaft_power_calculator for the existing condition
+ *   and @ref optimal_motor_power_calculator for the modified condition.
+ *
+ * **Compare like quantities.**
+ *
+ * - The calculator returns efficiencies, power factor and load factor as fractions.
+ * - The motor shaft delivers power to the drive. The pump shaft receives power from the drive.
  * - Annual energy is returned in MWh/year, while the rate input remains dollars per kWh.
  * - Annual cost is returned in thousand dollars/year because of that MWh-to-kWh scale relationship.
- * - Voltage adjustment affects modeled current and power factor; it does not change the entered hydraulic duty.
+ * - Voltage adjustment affects modeled current and power factor. The hydraulic duty stays the same.
  * - A search reaching the 150-percent motor-load region is a reason to review motor sizing and field data.
  * - Savings are obtained by subtracting a separately calculated modified result from an existing result.
  *
  * @heading{Public Calculation Interface}
  * The C++ API is provided by @ref pump_result. WebAssembly callers pass plain objects and receive a
- * plain result; none of these objects requires manual deletion. Both calculation inputs contain a
+ * plain result. These objects require no manual deletion. Both calculation inputs contain a
  * `system` object with the shared equipment, hydraulic-duty, voltage, operating-time, and energy-rate
  * data. `ExistingPumpResultInput` adds the measured motor data used to infer the present condition,
- * while `ModifiedPumpResultInput` adds the proposed pump efficiency:
+ * while `ModifiedPumpResultInput` adds the proposed pump efficiency.
  * @code{.ts}
  * const existing = module.calculateExistingPumpResult(existingInput);
  * const modified = module.calculateModifiedPumpResult(modifiedInput);

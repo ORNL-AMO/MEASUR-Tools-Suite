@@ -198,7 +198,11 @@ double adjust_full_load_current(const Input& input, const CurrentModel& model) {
 } // namespace
 
 Result calculate(const Input& input) {
-    const int pole = (poles::calculate(input.motor_rpm, input.line_frequency) / 2) - 1;
+    int pole = (poles::calculate(input.motor_rpm, input.line_frequency) / 2) - 1;
+    // Premium curves end at six poles. Use that model for both the reference current and load multipliers.
+    if (input.efficiency_class == Motor::EfficiencyClass::PREMIUM && pole > 2) {
+        pole = 2;
+    }
     const CurrentAnchors partial_load_multipliers =
         calculate_partial_load_multipliers(calculate_partial_load_coefficients(pole), input.motor_rated_power);
     const CurrentModel model = select_current_model(input, pole, partial_load_multipliers);

@@ -48,14 +48,20 @@ TEST_CASE("Classify motor pole counts in nominal speed bands", "[poles]") {
     }
 }
 
-TEST_CASE("Preserve legacy pole-count fallback behavior", "[poles]") {
-    constexpr std::array<PoleCase, 7> cases {{
+TEST_CASE("Use the selected line frequency outside the nominal pole bands", "[poles]") {
+    constexpr std::array<PoleCase, 13> cases {{
         {4000, Motor::LineFrequency::FREQ60, 2},
         {4000, Motor::LineFrequency::FREQ50, 2},
         {2400, Motor::LineFrequency::FREQ60, 2},
         {1500, Motor::LineFrequency::FREQ60, 4},
         {1050, Motor::LineFrequency::FREQ60, 6},
-        {800, Motor::LineFrequency::FREQ50, 8},
+        {800, Motor::LineFrequency::FREQ60, 8},
+        {3000.1, Motor::LineFrequency::FREQ50, 2},
+        {1780, Motor::LineFrequency::FREQ50, 2},
+        {1200, Motor::LineFrequency::FREQ50, 4},
+        {800, Motor::LineFrequency::FREQ50, 6},
+        {625, Motor::LineFrequency::FREQ50, 8},
+        {525, Motor::LineFrequency::FREQ50, 10},
         {400, Motor::LineFrequency::FREQ50, 12},
     }};
 
