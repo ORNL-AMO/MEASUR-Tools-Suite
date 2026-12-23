@@ -31,6 +31,13 @@ describe('Motor Efficiency', function () {
         assert.isNumber(efficiency);
     });
 
+    it('uses the six-pole curve at 800 rpm and 50 Hz', function () {
+        const lineFrequency = moduleInstance.LineFrequency.FREQ50;
+        const fallback = moduleInstance.calculateMotorEfficiency(makeInput({ lineFrequency, motorRpm: 800 }));
+        const sixPole = moduleInstance.calculateMotorEfficiency(makeInput({ lineFrequency, motorRpm: 950 }));
+        assert.closeTo(fallback, sixPole, 1e-12);
+    });
+
     it('preserves premium and specified-efficiency behavior', function () {
         const premiumEfficiency = moduleInstance.calculateMotorEfficiency(makeInput({
             motorRpm: 1780,

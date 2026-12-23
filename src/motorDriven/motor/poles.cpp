@@ -1,5 +1,6 @@
 #include "motorDriven/motor/poles.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace poles {
@@ -46,13 +47,10 @@ int calculate(const double motor_rpm, const Motor::LineFrequency line_frequency)
         }
     }
 
-    // Preserve the established 60 Hz fallback when speed is outside the nominal bands.
-    if (motor_rpm > 3600) {
-        return 2;
-    }
-
-    const auto calculated_poles = static_cast<int>(std::floor(std::floor(7200 / motor_rpm) / 2) * 2);
-    return (calculated_poles > 12) ? 12 : calculated_poles;
+    // Outside the bands, round down to an even pole count at the selected frequency.
+    const double frequency_hz = line_frequency == Motor::LineFrequency::FREQ50 ? 50.0 : 60.0;
+    const double pole_pairs = std::floor((120.0 * frequency_hz / motor_rpm) / 2.0);
+    return static_cast<int>(std::clamp(2.0 * pole_pairs, 2.0, 12.0));
 }
 
 } // namespace poles

@@ -126,9 +126,9 @@ describe('MotorCurrent stateless WASM API', function () {
             {
                 input: makeInput({ motorRatedPower: 200, motorRpm: 1780, loadFactor: 0.83, ratedVoltage: 2300, lineFrequency: moduleInstance.LineFrequency.FREQ50 }),
                 fullLoadAmps: 250,
-                current: 209.68742444056252,
-                optimal: 189.39019528960176,
-                estimatedFLA: 45.160122452478994
+                current: 209.1017803999994,
+                optimal: 183.99403034606675,
+                estimatedFLA: 43.996284965650339
             },
             {
                 input: makeInput({ motorRatedPower: 200, motorRpm: 1780, specifiedEfficiency: 0.95, loadFactor: 0.83, ratedVoltage: 230, efficiencyClass: moduleInstance.MotorEfficiencyClass.SPECIFIED }),
