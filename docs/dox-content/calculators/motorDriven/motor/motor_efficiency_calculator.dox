@@ -22,8 +22,9 @@
  *
  * @heading{Decision Path}
  * 1. Select the pole case from nameplate speed [rpm] and nominal 50 Hz or 60 Hz line frequency
- *    using @ref poles_calculator. Positive speeds outside the standard ranges use 7200/rpm,
- *    rounded down to an even number and bounded to 2 through 12 poles, at both frequencies.
+ *    using @ref poles_calculator. Outside the standard ranges, divide 6000 rpm at 50 Hz or
+ *    7200 rpm at 60 Hz by the nameplate speed in rpm. Round down to an even number and limit
+ *    the result to 2 through 12 poles.
  * 2. Select the standard, energy-efficient, or premium coefficient family. Rated motors up to and
  *    including 125 hp use the lower-power family; larger motors use the higher-power family.
  *    Standard and energy-efficient (EE) curves have 2- through 12-pole cases. Premium curves
