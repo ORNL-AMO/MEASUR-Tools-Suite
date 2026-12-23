@@ -20,8 +20,8 @@ struct Input {
     double motor_rated_power;                 ///< Motor nameplate power @unitb{\horsepower}.
     double motor_rpm;                         ///< Motor nameplate speed @unitb{\revolution\per\minute}.
     Motor::LineFrequency line_frequency;      ///< Nominal electrical line-frequency selection.
-    Motor::EfficiencyClass efficiency_class;  ///< Efficiency class; PREMIUM supports only 2-, 4-, or 6-pole motors.
-    /** Efficiency fraction @unitb{\unitless}; positive for SPECIFIED, ignored otherwise. */
+    Motor::EfficiencyClass efficiency_class;  ///< PREMIUM uses the six-pole current model above six poles.
+    /** Efficiency fraction @unitb{\unitless} above zero and at most one for SPECIFIED, ignored otherwise. */
     double specified_efficiency;
     double load_factor;                       ///< Fraction of rated load @unitb{\unitless}; evaluation is capped above 1.5.
     double rated_voltage;                     ///< Motor nameplate voltage @unitb{\volt}; must be positive.
@@ -35,9 +35,9 @@ struct Result {
 
 /**
  * @brief Calculates motor current using anchors normalized to supplied full-load current.
- * @details Retains the empirical model and its unvalidated preconditions: positive rated voltage,
- * positive specified efficiency for SPECIFIED, and 2/4/6 poles for PREMIUM.
- * Loads above 1.5 evaluate at 1.5; negative loads retain lower-curve extrapolation.
+ * @details Callers check for positive rated power, speed and voltage, nonnegative load and a
+ * valid efficiency for SPECIFIED. The calculator does not validate inputs.
+ * Loads above 1.5 evaluate at 1.5. Negative loads extrapolate the lower curve.
  * @param[in] input Motor nameplate and fractional-load inputs; not modified.
  * @param[in] full_load_amps Supplied full-load current @unitb{\ampere}; zero produces zero current.
  * @return Selected-load current and independently estimated full-load current, both @unitb{\ampere}.

@@ -73,6 +73,19 @@ TEST_CASE("Estimate full-load motor current", "[estimate_fla][EstimateFLA]") {
           Approx(227.288340026));
 }
 
+TEST_CASE("Premium motors above six poles use the six-pole FLA and all six anchors", "[estimate_fla]") {
+    const auto premium = Motor::EfficiencyClass::PREMIUM;
+    const auto six_pole = calculate(100, 1180, Motor::LineFrequency::FREQ60, premium, 0, 460);
+    CHECK(six_pole.estimated_fla == Approx(118.4520959249));
+
+    for (int rpm : {880, 710, 590}) {
+        CAPTURE(rpm);
+        const auto result = calculate(100, rpm, Motor::LineFrequency::FREQ60, premium, 0, 460);
+        CHECK(result.estimated_fla == six_pole.estimated_fla);
+        CHECK(result.partial_load_currents == six_pole.partial_load_currents);
+    }
+}
+
 TEST_CASE("Estimate premium full-load current and ordered anchors", "[estimate_fla]") {
     // Captured from the legacy EstimateFLA implementation at the PR base e6d6df7.
     // Exercise each supported premium pole column at 200 hp and 230 V.

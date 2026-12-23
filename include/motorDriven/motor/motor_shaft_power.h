@@ -21,7 +21,7 @@ struct Input {
     double motor_measured_power;              ///< Measured real electrical input @unitb{\kilo\watt}; ignored in CURRENT mode.
     double motor_rpm;                         ///< Nameplate speed @unitb{\revolution\per\minute}.
     Motor::LineFrequency line_frequency;      ///< Nominal electrical line-frequency selection.
-    Motor::EfficiencyClass efficiency_class;  ///< Efficiency model; current-model PREMIUM supports 2/4/6 poles.
+    Motor::EfficiencyClass efficiency_class;  ///< PREMIUM uses the six-pole current model above six poles.
     double specified_efficiency;              ///< Efficiency fraction @unitb{\unitless}; used for SPECIFIED only.
     double rated_voltage;                     ///< Nameplate line-to-line voltage @unitb{\volt}.
     double full_load_amps;                    ///< Supplied full-load current @unitb{\ampere}; zero is not an estimation sentinel.

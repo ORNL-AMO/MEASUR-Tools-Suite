@@ -148,8 +148,8 @@
  * 24.856 kW. The estimated demand is @math{24.088+0.5(24.856-24.088)=24.472} kW.
  *
  * @heading{Assumptions, Boundaries and Provenance}
- * The model assumes balanced three-phase power. PREMIUM current curves cover 2-, 4- and
- * 6-pole motors. See @ref estimate_fla_calculator for the limits of the current model.
+ * The model assumes balanced three-phase power. For Premium motors with eight or more poles,
+ * the current estimate uses the six-pole curve as described in @ref estimate_fla_calculator.
  *
  * - Callers must check that rated power, nameplate speed and both voltages are positive and
  *   the shaft requirement is nonnegative. For SPECIFIED, use an efficiency greater than zero

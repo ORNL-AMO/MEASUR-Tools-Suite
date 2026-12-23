@@ -206,7 +206,8 @@
  *
  * @heading{Assumptions, Boundaries and Provenance}
  * The model assumes balanced three-phase operation. Use consistent measurements at one operating
- * point and a supported speed and frequency. The PREMIUM current curves cover 2-, 4- and 6-pole motors.
+ * point and a supported speed and frequency. For Premium motors with eight or more poles,
+ * the current estimate uses the six-pole curve as described in @ref estimate_fla_calculator.
  *
  * Callers must check the following limits before relying on a shaft-power estimate.
  *
