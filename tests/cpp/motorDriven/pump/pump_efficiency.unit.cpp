@@ -6,6 +6,11 @@
 #include "catch.hpp"
 #include "../../../fixtures/pump_efficiency_hi_2020_reference.h"
 
+namespace {
+// Exercise the public limits API before main, since client code can use it in static initialization.
+const auto ansi_limits_at_startup = pump_efficiency::getLimits(Pump::Style::END_SUCTION_ANSI_API);
+} // namespace
+
 TEST_CASE("HI 2020 pump_efficiency matches independent full-duty goldens", "[pump_efficiency]") {
     for (const auto& row : hi2020_reference::composite) {
         const pump_efficiency::Input input{static_cast<Pump::Style>(row[0]), row[1], row[2], row[3], row[4], row[5]};
@@ -38,7 +43,7 @@ TEST_CASE("HI pump_efficiency propagates unavailable estimates and invalid input
 }
 
 TEST_CASE("Pump efficiency limits describe the actual tables", "[pump_efficiency]") {
-    const auto ansi = pump_efficiency::getLimits(Pump::Style::END_SUCTION_ANSI_API);
+    const auto& ansi = ansi_limits_at_startup;
     CHECK(ansi.supported);
     CHECK(ansi.minimum_flow_rate == 100);
     CHECK(ansi.maximum_flow_rate == 5000);
