@@ -46,6 +46,7 @@ TEST_CASE("Motor shaft power matches captured operating points", "[motor_shaft_p
     // Threshold rows use the exact model value and its immediately adjacent representable doubles.
     // Nonfinite and extrapolated outputs deliberately describe legacy behavior, not valid operating points.
     // Specified/Standard-baseline rows updated for issue #208: the 100% anchor equals specified efficiency.
+    // CURRENT rows below the no-load threshold use the no-load power factor (issue #212).
     const Golden goldens[] = {
         {"model-0-0-0", {100, 60, 1780, Motor::LineFrequency::FREQ60, Motor::EfficiencyClass::STANDARD, 0.93000000000000005, 460, 120, 480, Motor::LoadEstimationMethod::POWER, 90},
          {74.644607922920201, 89.863398811275957, 0.8030943031685952, 0.92808129184164112, 60, 116.56258946300228, 0.74644642141526696}},
@@ -94,9 +95,9 @@ TEST_CASE("Motor shaft power matches captured operating points", "[motor_shaft_p
         {"equal-voltage-1", {100, 60, 1780, Motor::LineFrequency::FREQ60, Motor::EfficiencyClass::ENERGY_EFFICIENT, 0.93000000000000005, 460, 120, 460, Motor::LoadEstimationMethod::CURRENT, 90},
          {72.904840344592401, 90, 0.79758057323954124, 0.95095431838560962, 57.192033145604931, 113.83426223054738, 0.7290484497988714}},
         {"zero-measurement-1", {100, 0, 1780, Motor::LineFrequency::FREQ60, Motor::EfficiencyClass::ENERGY_EFFICIENT, 0.93000000000000005, 460, 120, 460, Motor::LoadEstimationMethod::CURRENT, 0},
-         {89445.593949695671, 0, -std::numeric_limits<double>::infinity(), -359.21278021572539, -185.75734706989095, 113.83426223054738, -2.465090266600408}},
+         {0, 0, 0.045389176668294652, 0, 0, 113.83426223054738, 0}},
         {"negative-measurement-1", {100, -1, 1780, Motor::LineFrequency::FREQ60, Motor::EfficiencyClass::ENERGY_EFFICIENT, 0.93000000000000005, 460, 120, 460, Motor::LoadEstimationMethod::CURRENT, -1},
-         {94627.324837368695, -1, 239.82665319246789, -369.43623031433799, -191.08029623573532, 113.83426223054738, -2.5352484812219203}},
+         {0, -1, 0.045389176668294652, 0, -0.03616352564747485, 113.83426223054738, 0}},
         {"overload-1", {100, 200, 1780, Motor::LineFrequency::FREQ60, Motor::EfficiencyClass::ENERGY_EFFICIENT, 0.93000000000000005, 460, 120, 460, Motor::LoadEstimationMethod::CURRENT, 400},
          {284.45778510815813, 400, 0.84762803303895107, 0.78554829408642524, 270.1368067223367, 113.83426223054738, 3.1196159947455349}},
         {"zero-fla-1", {100, 60, 1780, Motor::LineFrequency::FREQ60, Motor::EfficiencyClass::ENERGY_EFFICIENT, 0.93000000000000005, 460, 0, 460, Motor::LoadEstimationMethod::CURRENT, 90},
@@ -122,7 +123,7 @@ TEST_CASE("Motor shaft power matches captured operating points", "[motor_shaft_p
         {"threshold-1-0-1", {100, 60, 1780, Motor::LineFrequency::FREQ60, Motor::EfficiencyClass::ENERGY_EFFICIENT, 0.93000000000000005, 460, 120, 460, Motor::LoadEstimationMethod::CURRENT, 45.056212548352974},
          {25.000000000000018, 45.056212548352974, 0.56376886511769597, 0.92151966527614926, 20.238309287096136, 113.83426223054738, 0.25000000000000017}},
         {"threshold-1-1--1", {100, 60, 1780, Motor::LineFrequency::FREQ60, Motor::EfficiencyClass::ENERGY_EFFICIENT, 0.93000000000000005, 460, 120, 460, Motor::LoadEstimationMethod::CURRENT, 35.136160175954004},
-         {-1.234506643718559e-13, 35.136160175954004, 0.045389176668293313, -7.2478166224933955e-14, 1.2706474296768595, 113.83426223054738, -4.9786563760534364e-16}},
+         {0, 35.136160175954004, 0.045389176668294652, 0, 1.270647429676897, 113.83426223054738, 0}},
         {"threshold-1-1-0", {100, 60, 1780, Motor::LineFrequency::FREQ60, Motor::EfficiencyClass::ENERGY_EFFICIENT, 0.93000000000000005, 460, 120, 460, Motor::LoadEstimationMethod::CURRENT, 35.136160175954011},
          {0, 35.136160175954011, 0.045389176668294652, 0, 1.2706474296768973, 113.83426223054738, 0}},
         {"threshold-1-1-1", {100, 60, 1780, Motor::LineFrequency::FREQ60, Motor::EfficiencyClass::ENERGY_EFFICIENT, 0.93000000000000005, 460, 120, 460, Motor::LoadEstimationMethod::CURRENT, 35.136160175954018},
@@ -132,6 +133,34 @@ TEST_CASE("Motor shaft power matches captured operating points", "[motor_shaft_p
         INFO(golden.label);
         checkResult(motor_shaft_power::calculate(golden.input), golden.expected);
     }
+}
+
+TEST_CASE("CURRENT uses the no-load power factor at and below the operating no-load current", "[motor_shaft_power]") {
+    auto data = input();
+    data.load_estimation_method = Motor::LoadEstimationMethod::CURRENT;
+    constexpr double no_load_amps = 35.136160175954011;
+    constexpr double no_load_pf = 0.045389176668294652;
+    for (double voltage : {440.0, 460.0, 480.0}) {
+        data.field_voltage = voltage;
+        const double ratio = voltage / data.rated_voltage;
+        const double threshold = ratio * no_load_amps;
+        const double pf = no_load_pf / (ratio * ratio);
+        for (double amps : {0.0, 20.0, threshold - 0.01, threshold}) {
+            CAPTURE(voltage, amps);
+            data.field_current = amps;
+            const double power = std::sqrt(3.0) * voltage * amps * pf / 1000;
+            checkResult(motor_shaft_power::calculate(data), {0, amps, pf, 0, power, 113.83426223054738, 0});
+        }
+        data.field_current = threshold + 0.01;
+        CHECK(motor_shaft_power::calculate(data).shaft_power > 0);
+    }
+
+    // At 440 V, 34 A is above the operating no-load current but below the 460 V value.
+    data.field_voltage = 440;
+    data.field_current = 34;
+    checkResult(motor_shaft_power::calculate(data),
+                {2.004006846986985, 34, 0.10772936033297044, 0.5355644315373489,
+                 2.791427174431456, 113.83426223054738, 0.020044375476881773});
 }
 
 TEST_CASE("Motor shaft power has no retained state and ignores the inactive measurement", "[motor_shaft_power]") {
