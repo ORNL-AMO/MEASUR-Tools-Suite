@@ -91,6 +91,97 @@ TEST_CASE("Direct purge flow resolves to the equivalent percentage", "[dryerOper
     CHECK(directResult.purge_flow_rate == Approx(percentageResult.purge_flow_rate));
     CHECK(directResult.heater_power == Approx(percentageResult.heater_power));
     CHECK(directResult.total_cost_per_year == Approx(percentageResult.total_cost_per_year));
+    CHECK(directResult.purge_air_consumption_per_year ==
+          Approx(percentageResult.purge_air_consumption_per_year));
+    CHECK(directResult.purge_air_cost_per_year == Approx(percentageResult.purge_air_cost_per_year));
+}
+
+TEST_CASE("Annual dryer utility costs and consumption are split by utility", "[dryerOperatingCost]") {
+    using dryer_operating_cost::DryerType;
+    struct Expected {
+        DryerType type;
+        double electricity;
+        double water;
+        double air;
+    };
+    // 1,000 hours, 12 kW heater for 12 hr/day, 10 HP motor, and 100 SCFM direct purge.
+    // HC always sizes its own heater; desiccant controls draw 0.1 kW.
+    const Expected cases[] = {
+        {DryerType::Heatless, 100.0, 0.0, 6000000.0},
+        {DryerType::HeatedExternally, 6100.0, 0.0, 6000000.0},
+        {DryerType::BlowerPurgeWithSweep, 13557.0, 0.0, 1500000.0},
+        {DryerType::BlowerPurgeWithoutSweep, 13557.0, 0.0, 0.0},
+        {DryerType::HeatOfCompressionHC, 970.4572098475967, 0.0, 2250000.0},
+        {DryerType::HeatOfCompressionSP, 100.0, 0.0, 0.0},
+        {DryerType::Refrigerated, 7457.0, 480000.0, 0.0},
+    };
+    for (const auto& expected : cases) {
+        auto input = workbookInput(expected.type, 7.0, 16.33, 4.0, 12.0);
+        input.flow_rate = 1000.0;
+        input.annual_operating_hours = 1000.0;
+        input.heater_power = 12.0;
+        input.motor_power = 10.0;
+        input.purge_input_mode = dryer_operating_cost::PurgeInputMode::DirectFlow;
+        input.purge_flow_rate = 100.0;
+        input.cost_of_electricity = 0.1;
+        input.cost_of_compressed_air = 1.0;
+        input.cost_of_cooling_water = 0.5;
+        CAPTURE(static_cast<int>(expected.type));
+
+        const auto result = dryer_operating_cost::calculate(input);
+        CHECK(result.electricity_consumption_per_year == Approx(expected.electricity));
+        CHECK(result.cooling_water_consumption_per_year == Approx(expected.water));
+        CHECK(result.purge_air_consumption_per_year == Approx(expected.air));
+        CHECK(result.electricity_cost_per_year == Approx(expected.electricity * 0.1));
+        CHECK(result.cooling_water_cost_per_year == Approx(expected.water * 0.5 / 1000.0));
+        CHECK(result.purge_air_cost_per_year == Approx(expected.air / 1000.0));
+        CHECK(result.total_cost_per_year == Approx(result.electricity_cost_per_year +
+              result.cooling_water_cost_per_year + result.purge_air_cost_per_year));
+
+        // Zero utility rates preserve physical consumption.
+        {
+            auto freeInput = input;
+            freeInput.cost_of_electricity = 0.0;
+            freeInput.cost_of_compressed_air = 0.0;
+            freeInput.cost_of_cooling_water = 0.0;
+            const auto free = dryer_operating_cost::calculate(freeInput);
+            CHECK(free.electricity_consumption_per_year == Approx(expected.electricity));
+            CHECK(free.cooling_water_consumption_per_year == Approx(expected.water));
+            CHECK(free.purge_air_consumption_per_year == Approx(expected.air));
+            CHECK(free.electricity_cost_per_year == 0.0);
+            CHECK(free.cooling_water_cost_per_year == 0.0);
+            CHECK(free.purge_air_cost_per_year == 0.0);
+            CHECK(free.total_cost_per_year == 0.0);
+        }
+        // Annual hours scale all utility outputs.
+        {
+            for (double hours : {0.0, 500.0}) {
+                input.annual_operating_hours = hours;
+                const auto scaled = dryer_operating_cost::calculate(input);
+                CHECK(scaled.electricity_consumption_per_year == Approx(expected.electricity * hours / 1000.0));
+                CHECK(scaled.cooling_water_consumption_per_year == Approx(expected.water * hours / 1000.0));
+                CHECK(scaled.purge_air_consumption_per_year == Approx(expected.air * hours / 1000.0));
+                CHECK(scaled.electricity_cost_per_year == Approx(result.electricity_cost_per_year * hours / 1000.0));
+                CHECK(scaled.cooling_water_cost_per_year == Approx(result.cooling_water_cost_per_year * hours / 1000.0));
+                CHECK(scaled.purge_air_cost_per_year == Approx(result.purge_air_cost_per_year * hours / 1000.0));
+                CHECK(scaled.total_cost_per_year == Approx(result.total_cost_per_year * hours / 1000.0));
+            }
+        }
+    }
+}
+
+TEST_CASE("Purge cost retains the electricity-equivalent minimum rate", "[dryerOperatingCost]") {
+    auto input = workbookInput(dryer_operating_cost::DryerType::Heatless, 15.0, 16.33, 4.0, 0.0);
+    input.purge_input_mode = dryer_operating_cost::PurgeInputMode::DirectFlow;
+    input.purge_flow_rate = 100.0;
+    input.annual_operating_hours = 1000.0;
+    input.cost_of_electricity = 0.08;
+    input.cost_of_compressed_air = 0.0;
+    const auto result = dryer_operating_cost::calculate(input);
+    CHECK(result.purge_air_consumption_per_year == Approx(6000000.0));
+    CHECK(result.purge_air_cost_per_year == Approx(1472.9876543209878));
+    CHECK(result.electricity_consumption_per_year == Approx(100.0));
+    CHECK(result.electricity_cost_per_year == Approx(8.0));
 }
 
 TEST_CASE("Manual heater and motor sizes override automatic sizing", "[dryerOperatingCost]") {

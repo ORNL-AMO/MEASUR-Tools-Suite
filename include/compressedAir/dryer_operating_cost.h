@@ -65,6 +65,12 @@ struct Result {
     double purge_flow_rate;              ///< Purge airflow used by the calculation @unitb{\scfm}.
     double motor_power;                  ///< Motor power used by the calculation @unitb{\horsepower}.
     double regeneration_cycle_length;    ///< Regeneration half-cycle length @unitb{\hour}.
+    double electricity_cost_per_year;    ///< Heater, motor, and controls cost @unitb{\dollar\per\year}; excludes purge-air production.
+    double cooling_water_cost_per_year;  ///< Cooling-water cost @unitb{\dollar\per\year}; zero for desiccant dryers.
+    double purge_air_cost_per_year;      ///< Purge-air cost @unitb{\dollar\per\year}; includes the existing minimum air rate.
+    double electricity_consumption_per_year;   ///< Heater, motor, and controls energy @unitb{\kilowatt\hour\per\year}; excludes purge-air production.
+    double cooling_water_consumption_per_year; ///< Cooling-water use in U.S. gallons/year; excludes condensate removed.
+    double purge_air_consumption_per_year;     ///< Duty-adjusted purge-air use in standard cubic feet/year.
 };
 
 /**

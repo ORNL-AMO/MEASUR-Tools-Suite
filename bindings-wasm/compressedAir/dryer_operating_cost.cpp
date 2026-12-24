@@ -46,7 +46,13 @@ EMSCRIPTEN_BINDINGS(dryer_operating_cost) {
         .field("designDDCPercentage", &Result::design_ddc_percentage)
         .field("purgeFlowRate", &Result::purge_flow_rate)
         .field("motorPower", &Result::motor_power)
-        .field("regenerationCycleLength", &Result::regeneration_cycle_length);
+        .field("regenerationCycleLength", &Result::regeneration_cycle_length)
+        .field("electricityCostPerYear", &Result::electricity_cost_per_year)
+        .field("coolingWaterCostPerYear", &Result::cooling_water_cost_per_year)
+        .field("purgeAirCostPerYear", &Result::purge_air_cost_per_year)
+        .field("electricityConsumptionPerYear", &Result::electricity_consumption_per_year)
+        .field("coolingWaterConsumptionPerYear", &Result::cooling_water_consumption_per_year)
+        .field("purgeAirConsumptionPerYear", &Result::purge_air_consumption_per_year);
 
     function("calculateDryerOperatingCost", &calculate);
 }

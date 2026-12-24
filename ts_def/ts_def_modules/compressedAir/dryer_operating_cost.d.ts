@@ -71,6 +71,18 @@ export interface DryerOperatingCostResult {
     motorPower: number;
     /** Regeneration half-cycle length, in hours. */
     regenerationCycleLength: number;
+    /** Heater, motor, and controls cost, in dollars per year; excludes purge-air production. */
+    electricityCostPerYear: number;
+    /** Cooling-water cost, in dollars per year; zero for desiccant dryers. */
+    coolingWaterCostPerYear: number;
+    /** Purge-air cost, in dollars per year; retains the existing minimum air rate. */
+    purgeAirCostPerYear: number;
+    /** Heater, motor, and controls energy, in kWh/year; excludes purge-air production. */
+    electricityConsumptionPerYear: number;
+    /** Cooling-water use, in U.S. gallons/year; excludes condensate removed. */
+    coolingWaterConsumptionPerYear: number;
+    /** Duty-adjusted purge-air use, in standard cubic feet/year (not thousands). */
+    purgeAirConsumptionPerYear: number;
 }
 
 /** Calculates annual operating cost for supported desiccant and refrigerated dryers. */
