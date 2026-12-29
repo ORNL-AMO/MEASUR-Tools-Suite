@@ -39,7 +39,7 @@ struct FanInput {
  * @param[in] input Complete duty and efficiency data; units documented per member; not modified.
  * @return Required pump shaft power @unitb{\horsepower}, excluding motor and drive losses.
  * @details Divides fluid power in kW by the efficiency fraction, then by 0.746 kW/hp.
- * No validation, defaults or clamping are applied; signed and nonfinite results are retained.
+ * No validation, defaults or clamping are applied. Signed and nonfinite results are possible.
  * @see @ref optimal_pump_shaft_power_calculator for formulas, examples and interpretation limits.
  */
 double calculatePump(const PumpInput& input);
@@ -50,7 +50,7 @@ double calculatePump(const PumpInput& input);
  * @return Required fan shaft power @unitb{\horsepower}, excluding motor and drive losses.
  * @details Uses outlet minus inlet minus velocity pressure and the supplied compressibility
  * correction. Divides fluid power in kW by the efficiency fraction, then by 0.746 kW/hp.
- * No validation, defaults or clamping are applied; signed and nonfinite results are retained.
+ * No validation, defaults or clamping are applied. Signed and nonfinite results are possible.
  * @see @ref optimal_pump_shaft_power_calculator for formulas, examples and interpretation limits.
  */
 double calculateFan(const FanInput& input);
