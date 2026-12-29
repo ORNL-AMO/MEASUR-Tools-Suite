@@ -16,7 +16,7 @@
  * @symrow{P_s; Mechanical input delivered to the pump or fan shaft; \horsepower}
  * @symrow{P_m; %Motor mechanical shaft output entering the drive; \horsepower}
  * @symrow{L; Estimated mechanical power lost in the drive; \horsepower}
- * @symrow{C(P_m); Numerical belt-loss curve value at motor shaft power P_m; \percent}
+ * @symrow{C(P_m); Numerical belt-loss curve value at motor shaft power @math{P_m}; \percent}
  * @symrow{f; Relative belt-loss factor for the selected belt type; \unitless}
  * @symrow{100; Numerical percentage-point-to-fraction divisor; \unitless}
  * @symrow{\eta_d; Drive efficiency as a fraction; \unitless}
