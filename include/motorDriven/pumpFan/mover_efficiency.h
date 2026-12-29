@@ -39,7 +39,7 @@ struct FanInput {
  * @param[in] input Complete duty and shaft-power data; units documented per member; not modified.
  * @return Mover efficiency @unitb{\unitless}, a fraction (0.75 means 75%), not percentage points.
  * @details Divides fluid power in kW by 0.746, then by shaft power in hp. No validation,
- * defaults or clamping are applied; above-one, signed and nonfinite results are retained.
+ * defaults or clamping are applied. Above-one, signed and nonfinite results are possible.
  * @see @ref mover_efficiency_calculator for formulas, examples and interpretation limits.
  */
 double calculatePump(const PumpInput& input);
@@ -50,7 +50,7 @@ double calculatePump(const PumpInput& input);
  * @return Mover efficiency @unitb{\unitless}, a fraction (0.75 means 75%), not percentage points.
  * @details Uses outlet minus inlet minus velocity pressure and the supplied compressibility
  * correction. Divides fluid power in kW by 0.746, then by shaft power in hp. No validation,
- * defaults or clamping are applied; above-one, signed and nonfinite results are retained.
+ * defaults or clamping are applied. Above-one, signed and nonfinite results are possible.
  * @see @ref mover_efficiency_calculator for formulas, examples and interpretation limits.
  */
 double calculateFan(const FanInput& input);
