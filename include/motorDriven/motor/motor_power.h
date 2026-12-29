@@ -18,7 +18,7 @@ namespace motor_power {
  * @brief Calculates real electrical input power for balanced sinusoidal three-phase conditions.
  * @details Uses the supplied voltage directly, without an efficiency adjustment or input validation.
  * Physical consuming-motor inputs are nonnegative voltage/current and power factor from 0 to 1.
- * Signed and out-of-range values retain their arithmetic result; no clamping is performed.
+ * The calculator does not enforce these limits or clamp the result.
  * @param[in] line_voltage RMS line-to-line motor voltage @unitb{\volt} at the same operating
  * point as the current and power factor.
  * @param[in] motor_current RMS motor line current @unitb{\ampere}.
