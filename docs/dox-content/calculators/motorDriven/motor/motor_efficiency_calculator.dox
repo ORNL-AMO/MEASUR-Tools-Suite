@@ -1,7 +1,7 @@
 /**
  * @defgroup motor_efficiency_calculator Motor Efficiency Calculator
  * @ingroup equipment_and_property_calculators
- * @brief Estimates motor efficiency across operating load from retained empirical motor curves.
+ * @brief Estimates motor efficiency at a given load using empirical motor curves.
  * @details
  * The calculator estimates the ratio of mechanical shaft output to electrical input for an AC motor.
  * It uses line frequency and nameplate speed to select a pole case, rated horsepower to evaluate an
@@ -29,15 +29,15 @@
  *    including 125 hp use the lower-power family; larger motors use the higher-power family.
  *    Standard and energy-efficient (EE) curves have 2- through 12-pole cases. Premium curves
  *    have 2-, 4-, and 6-pole cases; 8 poles and above use the 6-pole curve.
- * 3. Calculate efficiencies at 25, 50, 75, and 100 percent load with the retained double-exponential
- *    coefficient curves, then set the 125-percent point to 99 percent of full-load efficiency.
+ * 3. Calculate efficiencies at 25, 50, 75, and 100 percent load with the double-exponential
+ *    curves, then set the 125-percent point to 99 percent of full-load efficiency.
  * 4. For the Specified class, select whichever standard or energy-efficient full-load curve is
  *    closer to the entered efficiency and scale that curve to the specified full-load value.
  * 5. Evaluate the requested load with the low-load loss model, the normal-load fourth-order fit, or
  *    the overload quadratic fit.
  *
  * @heading{Empirical Interval Efficiencies}
- * For each tabulated load point @math{j} at 25, 50, 75, or 100 percent load, the retained curve is:
+ * At each tabulated load point @math{j} (25, 50, 75, or 100 percent), the efficiency is
  * @formula{motor-efficiency-interval;
  *   \eta_j=\frac{A_j+B_j e^{-C_j P_r}+D_j e^{-E_j P_r}}{100}
  * }
@@ -53,14 +53,14 @@
  * Coefficients A through E are selected by efficiency class, pole case, power family
  * (@math{P_r\leq125} hp or @math{P_r>125} hp), and load point @math{j}.
  *
- * The overload anchor is retained as:
+ * At 125 percent load, the model assumes 99 percent of full-load efficiency.
  * @formula{motor-efficiency-125;
  *   \eta_{125}=0.99\eta_{100}
  * }
  * @symtable
  * @symrow{\eta_{125}; %Motor efficiency at 125 percent load; \unitless}
  * @symrow{\eta_{100}; %Motor efficiency at full load; \unitless}
- * @symrow{0.99; Retained overload efficiency factor; \unitless}
+ * @symrow{0.99; Overload efficiency factor; \unitless}
  * @endsymtable
  *
  * MEASUR calculator help attributes the coefficient tables to curve fits of actual purchasable
@@ -69,7 +69,7 @@
  * are MEASUR model assumptions. The U.S. Department of Energy motor sourcebook provides general
  * motor-efficiency and load context @cite doe2008motorSourcebook.
  *
- * The complete coefficient tables appear under @ref motor_efficiency_coefficients below.
+ * See @ref motor_efficiency_coefficients "Complete Empirical Coefficient Tables".
  *
  * @heading{Specified-Efficiency Curve}
  * For the Specified class, the calculator compares the entered full-load efficiency with the
@@ -106,7 +106,7 @@
  * @symtable
  * @symrow{P_{loss,0}; %Motor power loss (input minus shaft output) at zero load; \kilo\watt}
  * @symrow{P_{loss,25}; %Motor power loss (input minus shaft output) at 25 percent load; \kilo\watt}
- * @symrow{0.8; Retained zero-load loss ratio; \unitless}
+ * @symrow{0.8; Ratio of zero-load loss to loss at 25 percent load; \unitless}
  * @endsymtable
  *
  * For load fraction @math{L<0.251}, loss is linearly interpolated and efficiency follows from shaft
@@ -201,14 +201,15 @@
  * zero and values above one are accepted and may produce nonphysical results. Other classes ignore
  * the specified-efficiency field.
  *
- * Premium curves apply to rated power of at least 5 hp. Below this recommended minimum, the retained
+ * Premium curves apply to rated power of at least 5 hp. Below this recommended minimum, the
  * 4- and 6-pole curves can return negative efficiencies (including the higher-pole cases mapped to
  * 6 poles). The Suite does not enforce the minimum or clamp the output to a physical range.
  *
  * - Zero load returns zero efficiency with a nonzero loss estimate for supported, physically meaningful
  *   motor inputs. Negative loads, nonpositive rated power, and nonpositive speed are outside intended use.
- * - The exact branch thresholds are retained: below 0.251, below 1.251, and otherwise the overload
- *   fit capped at 1.5.
+ * - The model uses the loss estimate below a load fraction of 0.251, the fourth-order fit from
+ *   0.251 up to but excluding 1.251, and the overload fit at or above 1.251. The overload fit
+ *   caps the load fraction at 1.5.
  * - Use the model for coefficient-based MEASUR estimates when measured efficiency is unavailable.
  *   Do not use it as a certification result, a universal arbitrary-frequency motor model, or evidence
  *   that operation above rated load is acceptable.
@@ -234,7 +235,7 @@
  *
  * @anchor motor_efficiency_coefficients
  * @heading{Complete Empirical Coefficient Tables}
- * Values below preserve the source precision of the retained curves. Select a class and power
+ * The tables show coefficients at their original precision. Select a class and power
  * family, then the pole case and load point. A, B, and D are percentage points; C and E are
  * inverse horsepower. Use rated power in hp in the interval equation and divide by 100.
  * Specified uses a scaled Standard or EE table and has no independent coefficients.
