@@ -38,10 +38,11 @@ struct Result {
 
 /**
  * @brief Estimates electrical demand for a supplied mechanical shaft-power requirement.
- * @details Retains the empirical 1% load search, voltage adjustments and interpolation.
- * Search starts at zero and ends on strict shaft-power exceedance or load greater than 1.5;
- * the result may extrapolate beyond the search range. No numerical validation, defaults or
- * clamping are applied; degenerate inputs retain nonfinite arithmetic and dependency errors.
+ * @details The search starts at zero load and increases the load fraction by 0.01 until
+ * shaft output exceeds the target or the load fraction exceeds 1.5. The calculation applies
+ * voltage adjustments and interpolates between the last two trials. Higher targets can
+ * produce extrapolated results. The function applies no input validation, defaults or clamping.
+ * Invalid inputs can produce nonfinite results or trigger errors in the underlying motor models.
  * "Optimal" describes the supplied requirement, not a motor-sizing or optimization procedure.
  * @param[in] input Complete motor and operating data; units documented per member; not modified.
  * @return Electrical input in kW, current in A, and dimensionless efficiency, power factor and load.
