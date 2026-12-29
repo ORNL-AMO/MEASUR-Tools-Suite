@@ -45,8 +45,8 @@ struct Result {
  * @brief Estimates motor shaft power and the corresponding electrical operating point.
  * @details At or below the voltage-adjusted no-load current, CURRENT returns zero shaft power,
  * load and efficiency. It uses measured amps and the adjusted no-load power factor for input kW.
- * Above that threshold but below the nameplate-voltage no-load current, it searches using
- * voltage-adjusted currents. Otherwise it selects the pair at nameplate voltage.
+ * Above that threshold, CURRENT adjusts each trial current to the operating voltage
+ * before selecting the two load points used for interpolation.
  * Both methods use 1% load steps. The 150% search limit does not cap the interpolated result.
  * Callers validate inputs. Invalid inputs can produce nonfinite results or dependency errors.
  * @param[in] input Complete motor and operating data with units documented per member; not modified.

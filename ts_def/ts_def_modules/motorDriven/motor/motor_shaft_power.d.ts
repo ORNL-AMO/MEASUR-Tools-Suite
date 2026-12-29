@@ -49,8 +49,8 @@ export interface MotorShaftPowerResult {
  * Estimates shaft power using 1% load steps. POWER preserves measured kW and CURRENT preserves amps.
  * At or below the voltage-adjusted no-load current, CURRENT returns zero shaft power, load and
  * efficiency and uses the adjusted no-load power factor with measured amps to calculate input kW.
- * Above this threshold but below the nameplate-voltage no-load current, CURRENT searches using
- * voltage-adjusted currents. Otherwise it selects the pair at nameplate voltage.
+ * Above this threshold, CURRENT adjusts each trial current to the operating voltage
+ * before selecting the two load points used for interpolation.
  * All eleven fields are required, including the inactive measurement. Callers validate inputs.
  * Invalid inputs can produce nonfinite results or dependency errors.
  *
