@@ -33,7 +33,7 @@ struct FanInput {
  * @brief Calculates power delivered to the liquid at a pump duty.
  * @param[in] input Complete hydraulic-duty data, with units documented per member; not modified.
  * @return Fluid power @unitb{\kilo\watt}, excluding pump, drive and motor losses.
- * @details Retains the 3961.38 divisor and 0.746 hp-to-kW conversion. No validation,
+ * @details Uses a pump divisor of 3961.38 and a conversion of 0.746 kW/hp. No validation,
  * defaults or clamping are applied; signed and nonfinite arithmetic is preserved.
  * @see @ref fluid_power_calculator for formulas, examples and interpretation limits.
  */
