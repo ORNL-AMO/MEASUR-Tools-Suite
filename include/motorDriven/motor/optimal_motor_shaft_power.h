@@ -35,9 +35,9 @@ struct Result {
  * @param[in] input Complete data with units documented per member; not modified.
  * @return Required motor shaft power in hp and drive efficiency as a dimensionless fraction.
  * @details Direct drive returns supplied power and efficiency 1. SPECIFIED divides supplied power
- * by its efficiency fraction. Belt drives add retained empirical losses evaluated at mover power;
- * belt efficiency remains finite at zero mover power. No validation, defaults or clamping are
- * applied; signed and nonfinite arithmetic is retained. "Optimal" describes the supplied duty,
+ * by its efficiency fraction. Belt drives add empirical losses evaluated at mover shaft power.
+ * Belt efficiency remains finite at zero mover power. No validation, defaults or clamping are
+ * applied. Results can include signed zero, infinities and NaN. "Optimal" describes the supplied duty,
  * not equipment optimization. The belt curve differs from the forward mover_shaft_power model.
  * @see @ref optimal_motor_shaft_power_calculator for equations, examples and interpretation limits.
  */
