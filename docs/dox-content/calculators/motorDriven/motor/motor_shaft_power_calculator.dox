@@ -60,13 +60,13 @@
  * - **POWER** starts at 0.01 load and stops when modeled electrical input exceeds measured kW.
  *   For the first interval, the lower point uses zero load, power, efficiency and power factor.
  * - **CURRENT** first checks the no-load point described below. For higher currents, the first
- *   pair spans zero to 0.01 load. The search stops when modeled current exceeds measured current.
+ *   pair spans zero to 0.01 load. At each step, adjust the modeled current to the operating
+ *   voltage before comparing it with measured current. Stop when the adjusted current exceeds
+ *   the measurement. Use the same adjusted currents for interpolation.
  *
- * CURRENT normally selects the pair at nameplate voltage, then adjusts both currents for operating
- * voltage. The measured current can fall outside that adjusted interval. At reduced voltage, a
- * reading can be above the operating no-load current but below the nameplate-voltage no-load
- * current. In this interval the search uses voltage-adjusted currents to find a pair at
- * nonnegative loads. Both searches report the estimated FLA from the upper point.
+ * Both searches report the estimated FLA from the upper point. If the search reaches its
+ * load limit before the modeled value exceeds the measurement, the calculation can
+ * extrapolate beyond the final pair.
  *
  * @heading{POWER: From Measured kW to Shaft Output}
  * Interpolate load and efficiency between the selected points:
@@ -188,15 +188,18 @@
  * 93.79 A. Shaft output is 60 times 0.951066/0.746, approximately 76.49 hp.
  * This is approximately 76.49 percent rated shaft load; electrical input remains the measured 60 kW.
  *
- * **CURRENT, measured 90 A at 440 V.** The initial current search selects loads 0.72 and 0.73 with
- * unadjusted currents 89.0531 and 90.0996 A. Ratio 440/460 changes these to
- * 90.7568 and 91.9016 A. The measured 90 A is below both corrected endpoints, giving
- * interpolation position approximately -0.6610 and load 0.7134. The endpoint efficiencies
- * are 0.950908 and 0.950959; endpoint electrical powers are 56.4850 and 57.2664 kW.
- * Extrapolation yields efficiency 0.950874 and input 55.97 kW. Power factor becomes
- * 55.97/(90 times 440 times sqrt(3)/1000), approximately 0.8160. Shaft output is
- * 55.97 times 0.950874/0.746, approximately 71.34 hp. The returned current remains 90 A.
- * This illustrates why post-search voltage correction can move the result outside the selected load pair.
+ * **CURRENT, measured 90 A at 440 V.** At load fractions 0.71 and 0.72, the adjusted
+ * currents are 89.6184 and 90.7568 A. The interpolation position is
+ * (90 - 89.6184)/(90.7568 - 89.6184), approximately 0.3352, giving a load fraction of 0.7134.
+ * The endpoint efficiencies are 0.950846 and 0.950908. The corresponding electrical inputs
+ * are 55.7041 and 56.4850 kW. Interpolation gives efficiency 0.950867 and input 55.97 kW.
+ * The power factor is approximately 0.8160 and shaft output is 71.34 hp.
+ * The returned current remains 90 A.
+ *
+ * **CURRENT, measured 35.15 A at 440 V.** At 6 and 7 percent load, the modeled currents
+ * at 440 V are 35.0093 and 35.3100 A. Interpolating between those points gives about
+ * 6.47 percent load, 78.03 percent efficiency, 6.18 kW input and 6.46 hp shaft output.
+ * The no-load current at 460 V (35.14 A) is not a search boundary at 440 V.
  *
  * **CURRENT, measured 20 A at 440 V.** The no-load current is about 35.14 A at 460 V and
  * 33.61 A at 440 V. The measured current is below 33.61 A, so the model uses the adjusted
@@ -222,10 +225,8 @@
  *   about 2.36 (236% of rated load), outside the model range.
  *
  * The calculator can return nonphysical or nonfinite results for inconsistent inputs.
- * When the measurement falls outside the adjusted pair, check the estimated efficiency and
- * power factor before using the result. When operating and nameplate voltages differ, a small
- * change in current near the no-load thresholds can cause a sharp change in estimated shaft
- * power. Efficiency above one indicates an unreliable estimate.
+ * When the model extrapolates beyond its final pair, check the estimated efficiency and
+ * power factor before using the result. Efficiency above one indicates an unreliable estimate.
  *
  * The 150% search limit is not an overload rating. Do not use these estimates for motor
  * protection, certification, transient performance or plant-wide power-factor assessment.

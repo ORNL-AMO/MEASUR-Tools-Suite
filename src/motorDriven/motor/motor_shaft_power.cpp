@@ -99,16 +99,12 @@ Result calculateFromCurrent(const Input& input) {
         return {0.0, input.field_current, power_factor, 0.0, power, no_load.estimated_fla, 0.0};
     }
 
-    // At reduced voltage a positive load can draw less than the nameplate-voltage no-load current.
-    // Only this interval needs a voltage-adjusted search to find a nonnegative pair.
-    const bool search_adjusted = input.field_current < no_load_current.current;
+    // Select the load interval at the same voltage used for current interpolation.
     motor_current::Result upper_current = {};
     double trial_load = kLoadIncrement;
     while (true) {
         upper_current = calculateCurrentAtLoad(input, trial_load);
-        const double trial_current = search_adjusted
-            ? adjustCurrentForVoltage(upper_current.current, trial_load, voltage_ratio)
-            : upper_current.current;
+        const double trial_current = adjustCurrentForVoltage(upper_current.current, trial_load, voltage_ratio);
         if (trial_current > input.field_current || trial_load > kMaximumSearchLoad) {
             break;
         }
